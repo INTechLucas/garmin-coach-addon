@@ -82,6 +82,10 @@
   details.fiche summary .t { font-weight: 700; display: flex; justify-content: space-between; gap: 10px; }
   details.fiche summary .t small { color: var(--ink3); font-weight: 500; white-space: nowrap; }
   details.fiche summary .r { color: var(--ink2); font-size: 14px; margin-top: 2px; }
+  details.resume-coach summary .lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink3); font-weight: 700; margin-bottom: 4px; }
+  details.resume-coach summary .chev { font-size: 18px; line-height: 1; transition: transform .15s; }
+  details.resume-coach[open] summary .chev { transform: rotate(90deg); }
+  details.resume-coach .updated { margin-top: 10px; }
   details.fiche .md { padding: 0 16px 14px; border-top: 1px solid var(--line); }
   .section-title { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink3); font-weight: 700; margin: 16px 2px 8px; }
   .err { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 8px 12px; font-size: 13px; margin-bottom: 12px; }
@@ -189,6 +193,11 @@ function setTab(tab) {
   render();
 }
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+
+let resumeOuvert = false;  // garde l'état déplié du résumé quand le panneau se rafraîchit
+document.addEventListener("toggle", ev => {
+  if (ev.target.classList && ev.target.classList.contains("resume-coach")) resumeOuvert = ev.target.open;
+}, true);
 
 function ficheHTML(f, open = false) {
   const when = f.date ? fmtDay(f.date) : (f.semaine || "");
@@ -445,10 +454,13 @@ async function renderSemaine() {
     <div class="label">${weekLabel(w)}</div>
     <button id="next" aria-label="Semaine suivante"${w.debut > today ? " disabled" : ""}>›</button></div>`;
   if (w.erreurs && w.erreurs.length) h += `<div class="err">Certaines données Garmin n'ont pas pu être lues.</div>`;
-  h += `<section class="card"><h2>Résumé du coach</h2>${w.fiche
-      ? `${w.fiche.resume ? `<p class="resume">${esc(w.fiche.resume)}</p>` : ""}<div class="md">${w.fiche.html}</div>
-         <div class="updated">Mis à jour le ${fmtDay(w.fiche.mis_a_jour.slice(0, 10))}</div>`
-      : `<p class="empty">Pas encore de résumé pour cette semaine. Il apparaîtra ici dès que ton coach l'aura publié.</p>`}</section>`;
+  h += w.fiche
+    ? `<details class="fiche resume-coach"${resumeOuvert ? " open" : ""}>
+        <summary><div class="lbl">Résumé du coach</div>
+          <div class="t"><span>${esc(w.fiche.titre)}</span><small class="chev" aria-hidden="true">›</small></div>
+          ${w.fiche.resume ? `<div class="r">${esc(w.fiche.resume)}</div>` : ""}</summary>
+        <div class="md">${w.fiche.html}<div class="updated">Mis à jour le ${fmtDay(w.fiche.mis_a_jour.slice(0, 10))}</div></div></details>`
+    : `<section class="card"><h2>Résumé du coach</h2><p class="empty">Pas encore de résumé pour cette semaine. Il apparaîtra ici dès que ton coach l'aura publié.</p></section>`;
   h += planningHTML(w);
   h += `<section class="card"><h2>Volume</h2><div class="stats">
       <div class="stat"><b>${t.seances}</b><span>séance${t.seances > 1 ? "s" : ""}</span></div>

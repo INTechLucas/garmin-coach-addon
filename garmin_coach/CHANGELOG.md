@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.4
+- Onglet Semaine : le « Résumé du coach » devient une fiche déroulable, comme les séances. Replié par
+  défaut, il affiche le titre et le résumé de la semaine ; il reste ouvert quand le panneau se rafraîchit.
+
 ## 0.5.3
 - La liseuse (add-on « Liseuse ») peut déplacer une séance, la faire aujourd'hui, la marquer faite et
   saisir le ressenti, via le réseau interne de Home Assistant.
