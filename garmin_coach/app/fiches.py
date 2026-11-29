@@ -185,3 +185,31 @@ class FicheStore:
             p.unlink()
             p.with_suffix(".md").unlink(missing_ok=True)
         return True
+
+
+_DIST_NOTE = re.compile(r"^\s*(\d{2,5})\s*m\b")
+
+
+def distance_prevue(structure: dict[str, Any] | None) -> int | None:
+    """Distance prévue (m) d'une séance de natation : somme des nages (repos exclus), répétitions comprises.
+    Lit distance_prevue_m, sinon distance_m, sinon la distance écrite en tête de la note (« 200 m - … »)."""
+    if not isinstance(structure, dict) or structure.get("sport") != "natation":
+        return None
+
+    def tot(etapes: list[Any]) -> int:
+        n = 0
+        for e in etapes or []:
+            if not isinstance(e, dict):
+                continue
+            if e.get("type") == "repeter":
+                n += int(e.get("fois") or 0) * tot(e.get("etapes") or [])
+            elif e.get("type") != "repos":
+                d = e.get("distance_prevue_m") or e.get("distance_m")
+                if not d:
+                    m = _DIST_NOTE.match(str(e.get("note") or ""))
+                    d = int(m.group(1)) if m else 0
+                n += int(d or 0)
+        return n
+
+    total = tot(structure.get("etapes") or [])
+    return total or None

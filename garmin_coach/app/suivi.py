@@ -18,7 +18,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from .fiches import INTENSITES, SPORTS_SEANCE, FicheStore, iso_week
+from .fiches import INTENSITES, SPORTS_SEANCE, FicheStore, distance_prevue, iso_week
 
 JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 DOULEURS = ("mollet", "achille", "pied", "genou", "hanche", "ischios", "dos", "epaule", "autre")
@@ -303,6 +303,9 @@ class SuiviStore:
                     "statut": statut, "date_initiale": si.get("date_initiale"),
                     "fait_manuel": bool(si.get("fait_manuel")), "fc_cible": fc_cible(s["fiche"]),
                 }
+                dp = distance_prevue(s["fiche"].get("structure"))
+                if dp:
+                    item["distance_prevue_m"] = dp
                 if a:
                     item["activite"] = a
                     item["date_realisee"] = a["date_locale"][:10]
@@ -363,12 +366,16 @@ class SuiviStore:
             return {"alertes": al, "date": new_date, "date_initiale": si.get("date_initiale")}
 
     def ressenti(self, *, activity_id: str | None, seance_id: str | None, rpe: int | None,
-                 douleurs: list[str], note: str) -> dict[str, Any]:
+                 douleurs: list[str], note: str, distance_reelle_m: int | None = None) -> dict[str, Any]:
         if rpe is not None and not 1 <= int(rpe) <= 10:
             raise ValueError("effort perçu entre 1 et 10")
+        if distance_reelle_m is not None and not 0 < int(distance_reelle_m) <= 20000:
+            raise ValueError("distance réelle entre 1 et 20 000 m")
         douleurs = [d for d in douleurs if d in DOULEURS]
         note = (note or "").strip()[:600]
         r = {"rpe": int(rpe) if rpe is not None else None, "douleurs": douleurs, "note": note, "le": now_iso()}
+        if distance_reelle_m is not None:
+            r["distance_reelle_m"] = int(distance_reelle_m)
         with self.lock:
             if activity_id:
                 info = self._state["activites"].get(str(activity_id))
@@ -386,6 +393,7 @@ class SuiviStore:
                 si["ressenti"] = r
                 nom, d = f["titre"], f.get("date")
             parts = [f"effort {r['rpe']}/10" if r["rpe"] else None,
+                     f"distance réelle {r['distance_reelle_m']} m" if r.get("distance_reelle_m") else None,
                      ("douleur : " + ", ".join(douleurs)) if douleurs else None, f"« {note} »" if note else None]
             self._event(f"ressenti:{activity_id or seance_id}", "ressenti",
                         f"Ressenti sur {nom} : " + (" · ".join(p for p in parts if p) or "rien à signaler"),

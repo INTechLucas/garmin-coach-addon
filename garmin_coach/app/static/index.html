@@ -133,6 +133,8 @@
   .opt[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--card); }
   .opt:disabled { opacity: .35; cursor: default; }
   .opt small { display: block; font-weight: 500; font-size: 11px; }
+  dialog input[type=number] { width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink);
+    font: inherit; padding: 8px 10px; }
   dialog textarea { width: 100%; min-height: 70px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink);
     font: inherit; padding: 8px 10px; resize: vertical; }
   dialog .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
@@ -285,7 +287,7 @@ function bilanHTML(s) {
 }
 function ressentiHTML(r) {
   if (!r) return "";
-  const p = [r.rpe ? `Effort ${r.rpe}/10` : null, r.douleurs && r.douleurs.length ? "Douleur : " + r.douleurs.map(x => DOUL_LIB[x] || x).join(", ") : null,
+  const p = [r.rpe ? `Effort ${r.rpe}/10` : null, r.distance_reelle_m ? `${r.distance_reelle_m} m nagés` : null, r.douleurs && r.douleurs.length ? "Douleur : " + r.douleurs.map(x => DOUL_LIB[x] || x).join(", ") : null,
              r.note ? `« ${r.note} »` : null].filter(Boolean);
   return `<div class="ress">💬 ${esc(p.join(" · ") || "Rien à signaler")}</div>`;
 }
@@ -367,18 +369,28 @@ function toggleGroup(root, sel, multi) {
 
 function dlgRessenti(sid, aid) {
   const all = W.planning.seances.concat(W.planning.hors_plan.map(h => ({ ressenti: h.ressenti, activite: h.activite })));
-  const cur = (all.find(x => (aid && x.activite && String(x.activite.activity_id) === String(aid)) || (!aid && x.id === sid)) || {}).ressenti || {};
+  const item = all.find(x => (aid && x.activite && String(x.activite.activity_id) === String(aid)) || (!aid && x.id === sid)) || {};
+  const cur = item.ressenti || {};
+  const act = item.activite || {};
+  const nat = item.sport === "natation" || /swim/.test(act.sport || "");
+  const montreM = act.distance_km ? Math.round(act.distance_km * 1000) : null;
+  const distDef = cur.distance_reelle_m || item.distance_prevue_m || montreM || "";
+  const distHTML = nat ? `<label class="lb" for="dist">Distance réelle nagée (m)</label>
+    <input id="dist" type="number" inputmode="numeric" min="25" max="20000" step="25" value="${esc(String(distDef))}">
+    <p class="hint">${item.distance_prevue_m ? `Prévu : ${item.distance_prevue_m} m` : ""}${item.distance_prevue_m && montreM ? " · " : ""}${montreM ? `Montre : ${montreM} m` : ""}. Corrige si tu as nagé autre chose.</p>` : "";
   const rpe = [1,2,3,4,5,6,7,8,9,10].map(n => `<button type="button" class="opt rpe" data-v="${n}" aria-pressed="${cur.rpe === n}">${n}</button>`).join("");
   const doul = W.douleurs.map(k => `<button type="button" class="opt doul" data-v="${k}" aria-pressed="${(cur.douleurs || []).includes(k)}">${DOUL_LIB[k] || k}</button>`).join("");
   openDlg(`<h3>Mon ressenti</h3><p class="hint">Ce que la montre ne voit pas. Ton coach le lira au point du soir.</p>
     <label class="lb">Effort perçu</label><div class="grid">${rpe}</div><div class="rpe-l"><span>1 très facile</span><span>10 maximal</span></div>
+    ${distHTML}
     <label class="lb">Douleur ou gêne</label><div class="chips">${doul}</div>
     <label class="lb">Note</label><textarea id="note" maxlength="600" placeholder="Sensations, contexte, fatigue…">${esc(cur.note || "")}</textarea>
     <div class="foot"><button class="btn" value="annuler">Annuler</button><button class="btn primary" value="ok">Envoyer</button></div>`,
     async () => {
       const r = dlgBody.querySelector(".rpe[aria-pressed=true]");
       await post("api/ressenti", { activity_id: aid || null, seance_id: sid || null, rpe: r ? Number(r.dataset.v) : null,
-        douleurs: [...dlgBody.querySelectorAll(".doul[aria-pressed=true]")].map(b => b.dataset.v), note: $("#note", dlgBody).value });
+        douleurs: [...dlgBody.querySelectorAll(".doul[aria-pressed=true]")].map(b => b.dataset.v), note: $("#note", dlgBody).value,
+        distance_reelle_m: nat && $("#dist", dlgBody).value ? Number($("#dist", dlgBody).value) : null });
       toast("Ressenti envoyé au coach");
     });
   toggleGroup(dlgBody, ".rpe", false); toggleGroup(dlgBody, ".doul", true);

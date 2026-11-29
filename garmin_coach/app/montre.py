@@ -7,7 +7,9 @@ seuls les jetons sont conservés (dans /data, privé à l'add-on), jamais le mot
 - `build_workout` traduit la structure d'une séance (format simple écrit par le coach) en entraînement
   Garmin, en appliquant les préférences de l'athlète :
     course   : l'échauffement se termine par un appui sur LAP, le reste s'enchaîne automatiquement ;
-    natation : les repos se terminent par LAP (s'adapter à la piscine), les nages à la distance ;
+    natation : jamais de fin à la distance (la montre compte mal) : chaque nage et chaque repos se
+               terminent par LAP, la distance prévue est affichée en tête de l'étape ; jambes et
+               éducatifs en mode exercice (la montre demande la distance à la fin) ;
     renfo    : exercice -> LAP quand la série est faite, repos chronométrés ;
     crossfit : blocs chronométrés (AMRAP, EMOM, Tabata…), « for time » sur LAP.
 - `MontreSync` tient le calendrier Garmin aligné sur les fiches séance : création, mise à jour,
@@ -55,6 +57,9 @@ STROKE_IDS = {"any_stroke": 1, "backstroke": 2, "breaststroke": 3, "drill": 4, "
 EQUIP = {"palmes": "fins", "planche": "kickboard", "plaquettes": "paddles", "pull": "pull_buoy",
          "pull-buoy": "pull_buoy", "tuba": "snorkel"}
 EQUIP_IDS = {"fins": 1, "kickboard": 2, "paddles": 3, "pull_buoy": 4, "snorkel": 5}
+
+
+_DIST_NOTE_M = re.compile(r"^\s*\d{2,5}\s*m\b")
 
 
 class StructureError(ValueError):
@@ -132,10 +137,19 @@ class _Builder:
             fin = "lap"
             if secs:
                 note = f"≈ {_fmt(secs)} puis LAP quand tu es à un endroit sûr" + (f" · {note}" if note else "")
-        elif self.sport == "natation" and t in ("repos", "recup"):
+        elif self.sport == "natation" and t == "repos":
             fin = "lap"
             if secs:
                 note = f"Repos ≈ {_fmt(secs)}, LAP pour repartir" + (f" · {note}" if note else "")
+        elif self.sport == "natation":
+            # Consigne de l'athlète : jamais de fin automatique à la distance, LAP au mur.
+            fin = "lap"
+            prevue = e.get("distance_prevue_m") or dist
+            if prevue and not _DIST_NOTE_M.match(note):
+                note = f"{int(prevue)} m - {note}" if note else f"{int(prevue)} m"
+            if prevue and not secs:
+                self.duree += (float(prevue) / 0.9) * mult
+            dist = None
         elif self.sport == "renfo" and t == "effort" and e.get("reps"):
             fin = "reps"
         if fin == "lap":
@@ -171,6 +185,8 @@ class _Builder:
         # --- natation : nage et matériel
         if self.sport == "natation" and t not in ("repos",):
             nage = STROKES.get(str(e.get("nage", "libre")).lower(), "free")
+            if t != "repos" and str(e.get("materiel") or "").lower() == "planche":
+                nage = "drill"  # jambes à la planche : mode exercice (longueurs non détectées)
             s["strokeType"] = {"strokeTypeId": self._id("stroke", nage, STROKE_IDS), "strokeTypeKey": nage}
             mat = e.get("materiel")
             if mat:

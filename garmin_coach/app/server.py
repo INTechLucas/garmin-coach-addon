@@ -235,10 +235,15 @@ def build_server(equipe: Equipe) -> MCPServer:
                  "cible": {"fc_max": 150} | {"fc": [140, 150]} | {"allure": ["4:20", "4:10"]} (course),
                  "nage": libre|dos|brasse|papillon|4n|educatif|mixte, "materiel": pull|plaquettes|palmes|
                  planche|tuba (natation), "exercice": nom du catalogue Garmin (voir chercher_exercice),
-                 "charge_kg", "note": consigne affichée sur la montre}.
+                 "charge_kg", "note": consigne affichée sur la montre,
+                 "distance_prevue_m" (natation : distance prévue de la nage, affichée et comptée dans le panneau)}.
         Règles d'exécution appliquées automatiquement : course → l'échauffement se termine par LAP
         (donner sa durée prévue, l'athlète lance les blocs quand il est à un endroit sûr) puis tout est
-        automatique ; natation → nages à la distance, repos terminés par LAP (donner la durée indicative) ;
+        automatique ; natation → jamais de fin à la distance : chaque nage se termine par LAP au mur, avec la
+        distance prévue en tête de l'étape (distance_prevue_m, ou distance_m qui est convertie) ; jambes et
+        éducatifs en nage=educatif (mode exercice : la montre demande la distance à la fin ; la planche passe
+        aussi en mode exercice) ; repos terminés par LAP (donner la durée indicative). Le panneau affiche la
+        distance prévue de la séance et l'athlète saisit la distance réelle dans son ressenti ;
         renfo → séries en reps (LAP quand c'est fait) et repos chronométrés ; crossfit → blocs chronométrés
         (AMRAP = un effort en durée, EMOM = repeter de 60 s, for time = fin lap).
         structure={} retire l'entraînement de la montre."""
@@ -299,7 +304,8 @@ def build_server(equipe: Equipe) -> MCPServer:
         """Vue de suivi d'une semaine (AAAA-Wss, défaut : semaine en cours) pour un athlète, synchronisée avec
         Garmin : chaque séance prévue avec son statut (realisee, manquee, aujourdhui, prevue), le jour d'origine
         si elle a été déplacée, l'activité associée (même faite un autre jour), le ressenti de l'athlète
-        (effort 1-10, douleurs, note), commune=true pour une séance en binôme ; les activités hors plan ;
+        (effort 1-10, douleurs, note, distance_reelle_m en natation : elle prime sur la distance de la montre),
+        distance_prevue_m pour une séance de natation, commune=true pour une séance en binôme ; les activités hors plan ;
         les alertes d'enchaînement. athlete : id (défaut : le premier)."""
         from .panel import week_activities  # import tardif (dépendance circulaire)
 

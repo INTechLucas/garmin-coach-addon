@@ -337,7 +337,9 @@ def build_panel(equipe: Any) -> Starlette:
             rpe = b.get("rpe")
             res = A.suivi.ressenti(activity_id=b.get("activity_id"), seance_id=b.get("seance_id"),
                                    rpe=int(rpe) if rpe not in (None, "") else None,
-                                   douleurs=[str(x) for x in (b.get("douleurs") or [])][:10], note=str(b.get("note") or ""))
+                                   douleurs=[str(x) for x in (b.get("douleurs") or [])][:10], note=str(b.get("note") or ""),
+                                   distance_reelle_m=int(b["distance_reelle_m"]) if b.get("distance_reelle_m") not in (None, "")
+                                   else None)
         except (ValueError, TypeError) as exc:
             return _err(exc)
         return JSONResponse(res)

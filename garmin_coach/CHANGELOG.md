@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.5
+- Natation : champ « Distance réelle nagée » dans le ressenti, pré-rempli avec la distance prévue de la
+  séance (sinon celle de la montre). Il remonte au coach (get_suivi_semaine, list_evenements) et prime sur
+  la distance de la montre.
+- Distance prévue d'une séance de natation calculée depuis sa structure (`distance_prevue_m`, `distance_m`
+  ou « 200 m - … » en tête de note), répétitions comprises.
+- Envoi montre, natation : plus jamais de fin automatique à la distance. Chaque nage se termine par LAP, la
+  distance prévue s'affiche en tête de l'étape ; jambes à la planche et éducatifs en mode exercice.
+
 ## 0.5.4
 - Onglet Semaine : le « Résumé du coach » devient une fiche déroulable, comme les séances. Replié par
   défaut, il affiche le titre et le résumé de la semaine ; il reste ouvert quand le panneau se rafraîchit.
