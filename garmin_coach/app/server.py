@@ -235,7 +235,8 @@ def build_server(equipe: Equipe) -> MCPServer:
                  "cible": {"fc_max": 150} | {"fc": [140, 150]} | {"allure": ["4:20", "4:10"]} (course),
                  "nage": libre|dos|brasse|papillon|4n|educatif|mixte, "materiel": pull|plaquettes|palmes|
                  planche|tuba (natation), "exercice": nom du catalogue Garmin (voir chercher_exercice),
-                 "charge_kg", "note": consigne affichée sur la montre,
+                 "charge_kg", "nom": nom court en français de l'exercice (libellé du champ de charge dans le
+                 ressenti ; sinon le nom du catalogue Garmin), "note": consigne affichée sur la montre,
                  "distance_prevue_m" (natation : distance prévue de la nage, affichée et comptée dans le panneau)}.
         Règles d'exécution appliquées automatiquement : course → l'échauffement se termine par LAP
         (donner sa durée prévue, l'athlète lance les blocs quand il est à un endroit sûr) puis tout est
@@ -317,7 +318,9 @@ def build_server(equipe: Equipe) -> MCPServer:
         """Vue de suivi d'une semaine (AAAA-Wss, défaut : semaine en cours) pour un athlète, synchronisée avec
         Garmin : chaque séance prévue avec son statut (realisee, manquee, aujourdhui, prevue), le jour d'origine
         si elle a été déplacée, l'activité associée (même faite un autre jour), le ressenti de l'athlète
-        (effort 1-10, douleurs, note, distance_reelle_m en natation : elle prime sur la distance de la montre),
+        (effort 1-10, douleurs, note, distance_reelle_m en natation : elle prime sur la distance de la montre ;
+        charges en renfo/crossfit : [{libelle, prevue_kg, reelle_kg, ajoute}] saisies par l'athlète, à reporter
+        dans son fichier de charges), charges_prevues pour une séance de renfo/crossfit,
         distance_prevue_m pour une séance de natation, commune=true pour une séance en binôme ; les activités hors plan ;
         les alertes d'enchaînement. athlete : id (défaut : le premier)."""
         from .panel import week_activities  # import tardif (dépendance circulaire)

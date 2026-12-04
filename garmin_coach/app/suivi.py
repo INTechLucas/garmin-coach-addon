@@ -18,7 +18,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from .fiches import INTENSITES, SPORTS_SEANCE, FicheStore, distance_prevue, iso_week
+from .fiches import INTENSITES, SPORTS_SEANCE, FicheStore, charges_prevues, distance_prevue, iso_week
 
 JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 DOULEURS = ("mollet", "achille", "pied", "genou", "hanche", "ischios", "dos", "epaule", "autre")
@@ -326,6 +326,9 @@ class SuiviStore:
                 dp = distance_prevue(s["fiche"].get("structure"))
                 if dp:
                     item["distance_prevue_m"] = dp
+                cp = charges_prevues(s["fiche"].get("structure"))
+                if cp:
+                    item["charges_prevues"] = cp
                 if a:
                     item["activite"] = a
                     item["date_realisee"] = a["date_locale"][:10]
@@ -386,7 +389,8 @@ class SuiviStore:
             return {"alertes": al, "date": new_date, "date_initiale": si.get("date_initiale")}
 
     def ressenti(self, *, activity_id: str | None, seance_id: str | None, rpe: int | None,
-                 douleurs: list[str], note: str, distance_reelle_m: int | None = None) -> dict[str, Any]:
+                 douleurs: list[str], note: str, distance_reelle_m: int | None = None,
+                 charges: list[dict[str, Any]] | None = None) -> dict[str, Any]:
         if rpe is not None and not 1 <= int(rpe) <= 10:
             raise ValueError("effort perçu entre 1 et 10")
         if distance_reelle_m is not None and not 0 < int(distance_reelle_m) <= 20000:
@@ -396,6 +400,9 @@ class SuiviStore:
         r = {"rpe": int(rpe) if rpe is not None else None, "douleurs": douleurs, "note": note, "le": now_iso()}
         if distance_reelle_m is not None:
             r["distance_reelle_m"] = int(distance_reelle_m)
+        propres = _charges(charges)
+        if propres:
+            r["charges"] = propres
         with self.lock:
             if activity_id:
                 info = self._state["activites"].get(str(activity_id))
@@ -414,6 +421,7 @@ class SuiviStore:
                 nom, d = f["titre"], f.get("date")
             parts = [f"effort {r['rpe']}/10" if r["rpe"] else None,
                      f"distance réelle {r['distance_reelle_m']} m" if r.get("distance_reelle_m") else None,
+                     ("charges : " + ", ".join(_charge_txt(c) for c in propres)) if propres else None,
                      ("douleur : " + ", ".join(douleurs)) if douleurs else None, f"« {note} »" if note else None]
             self._event(f"ressenti:{activity_id or seance_id}", "ressenti",
                         f"Ressenti sur {nom} : " + (" · ".join(p for p in parts if p) or "rien à signaler"),
@@ -456,6 +464,45 @@ class SuiviStore:
                         f"{f['titre']} marquée {'faite (sans montre)' if fait else 'non faite'}",
                         date_=f.get("date"), seance_id=seance_id, remplace=True)
             self._save()
+
+
+def _kg(v: Any) -> float | None:
+    if v in (None, ""):
+        return None
+    x = round(float(str(v).replace(",", ".")) * 2) / 2  # au demi-kilo
+    if not 0 <= x <= 500:
+        raise ValueError("charge entre 0 et 500 kg")
+    return x
+
+
+def _charges(charges: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+    """Charges réellement utilisées, saisies dans le ressenti : [{libelle, prevue_kg, reelle_kg}]."""
+    out = []
+    for c in (charges or [])[:30]:
+        if not isinstance(c, dict):
+            continue
+        libelle = str(c.get("libelle") or "").strip()[:80]
+        reelle = _kg(c.get("reelle_kg"))
+        if not libelle or reelle is None:
+            continue
+        item = {"libelle": libelle, "reelle_kg": reelle}
+        prevue = _kg(c.get("prevue_kg"))
+        if prevue is not None:
+            item["prevue_kg"] = prevue
+        if c.get("ajoute"):
+            item["ajoute"] = True
+        out.append(item)
+    return out
+
+
+def _charge_txt(c: dict[str, Any]) -> str:
+    f = lambda x: f"{x:g}"  # noqa: E731
+    t = f"{c['libelle']} {f(c['reelle_kg'])} kg"
+    if c.get("ajoute"):
+        return t + " (ajouté)"
+    if c.get("prevue_kg") is not None and c["prevue_kg"] != c["reelle_kg"]:
+        t += f" (prévu {f(c['prevue_kg'])})"
+    return t
 
 
 def alertes(seances: list[dict[str, Any]]) -> list[dict[str, Any]]:

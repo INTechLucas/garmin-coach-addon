@@ -115,6 +115,12 @@
   .actions button, .btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 13px;
     font-weight: 600; padding: 6px 11px; border-radius: 9px; cursor: pointer; }
   a.btn { text-decoration: none; display: inline-block; }
+  .chg-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .chg-lib { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; }
+  .chg-lib small { display: block; font-weight: 400; color: var(--ink3); font-size: 12px; }
+  .chg-row input { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 8px; padding: 8px; font: inherit; }
+  .chg-row .chg-kg { width: 76px; text-align: right; font-weight: 700; }
+  .chg-row .chg-nom { flex: 1; min-width: 0; }
   .linkbtn { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
   .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--card); }
   .sc details { margin-top: 6px; } .sc details summary { cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 600; }
@@ -380,11 +386,26 @@ function dlgRessenti(sid, aid) {
   const distHTML = nat ? `<label class="lb" for="dist">Distance réelle nagée (m)</label>
     <input id="dist" type="number" inputmode="numeric" min="25" max="20000" step="25" value="${esc(String(distDef))}">
     <p class="hint">${item.distance_prevue_m ? `Prévu : ${item.distance_prevue_m} m` : ""}${item.distance_prevue_m && montreM ? " · " : ""}${montreM ? `Montre : ${montreM} m` : ""}. Corrige si tu as nagé autre chose.</p>` : "";
+  // Renfo / crossfit : une ligne par exercice, pré-remplie avec la charge prévue (comme la distance en natation)
+  const prevues = item.charges_prevues || [];
+  const saisies = {}; (cur.charges || []).forEach(c => { saisies[String(c.libelle).toLowerCase()] = c; });
+  const ajouts = (cur.charges || []).filter(c => c.ajoute);
+  const kgTxt = v => v == null ? "" : String(v).replace(".", ",");
+  const ligneAjout = (c = {}) => `<div class="chg-row ajout"><input class="chg-nom" type="text" maxlength="80" placeholder="Exercice ajouté" value="${esc(c.libelle || "")}">
+      <input class="chg-kg" type="text" inputmode="decimal" placeholder="kg" value="${esc(kgTxt(c.reelle_kg))}"></div>`;
+  const chgHTML = prevues.length ? `<label class="lb">Charges utilisées (kg)</label>
+    <div id="chg">${prevues.map(c => { const v = saisies[c.cle] ? saisies[c.cle].reelle_kg : c.prevue_kg;
+      return `<div class="chg-row" data-lib="${esc(c.libelle)}" data-prev="${c.prevue_kg ?? ""}"><div class="chg-lib">${esc(c.libelle)}
+        <small>${esc([c.detail, c.prevue_kg != null ? `prévu ${kgTxt(c.prevue_kg)} kg` : "pas de charge prévue"].filter(Boolean).join(" · "))}</small></div>
+        <input class="chg-kg" type="text" inputmode="decimal" placeholder="kg" value="${esc(kgTxt(v))}"></div>`; }).join("")}
+      ${ajouts.map(ligneAjout).join("")}</div>
+    <p class="hint">Pré-rempli avec ce qui était prévu : corrige seulement ce qui a changé. Vide = non fait ou sans charge.
+      <button type="button" class="linkbtn" id="chg-plus">+ exercice ajouté</button></p>` : "";
   const rpe = [1,2,3,4,5,6,7,8,9,10].map(n => `<button type="button" class="opt rpe" data-v="${n}" aria-pressed="${cur.rpe === n}">${n}</button>`).join("");
   const doul = W.douleurs.map(k => `<button type="button" class="opt doul" data-v="${k}" aria-pressed="${(cur.douleurs || []).includes(k)}">${DOUL_LIB[k] || k}</button>`).join("");
   openDlg(`<h3>Mon ressenti</h3><p class="hint">Ce que la montre ne voit pas. Ton coach le lira au point du soir.</p>
     <label class="lb">Effort perçu</label><div class="grid">${rpe}</div><div class="rpe-l"><span>1 très facile</span><span>10 maximal</span></div>
-    ${distHTML}
+    ${distHTML}${chgHTML}
     <label class="lb">Douleur ou gêne</label><div class="chips">${doul}</div>
     <label class="lb">Note</label><textarea id="note" maxlength="600" placeholder="Sensations, contexte, fatigue…">${esc(cur.note || "")}</textarea>
     <div class="foot"><button class="btn" value="annuler">Annuler</button><button class="btn primary" value="ok">Envoyer</button></div>`,
@@ -392,10 +413,18 @@ function dlgRessenti(sid, aid) {
       const r = dlgBody.querySelector(".rpe[aria-pressed=true]");
       await post("api/ressenti", { activity_id: aid || null, seance_id: sid || null, rpe: r ? Number(r.dataset.v) : null,
         douleurs: [...dlgBody.querySelectorAll(".doul[aria-pressed=true]")].map(b => b.dataset.v), note: $("#note", dlgBody).value,
-        distance_reelle_m: nat && $("#dist", dlgBody).value ? Number($("#dist", dlgBody).value) : null });
+        distance_reelle_m: nat && $("#dist", dlgBody).value ? Number($("#dist", dlgBody).value) : null,
+        charges: [...dlgBody.querySelectorAll(".chg-row")].map(row => {
+          const kg = row.querySelector(".chg-kg").value.trim().replace(",", ".");
+          if (row.classList.contains("ajout")) return { libelle: row.querySelector(".chg-nom").value.trim(), reelle_kg: kg === "" ? null : Number(kg), ajoute: true };
+          return { libelle: row.dataset.lib, prevue_kg: row.dataset.prev === "" ? null : Number(row.dataset.prev), reelle_kg: kg === "" ? null : Number(kg) };
+        }).filter(c => c.libelle && c.reelle_kg !== null && !Number.isNaN(c.reelle_kg)) });
       toast("Ressenti envoyé au coach");
     });
   toggleGroup(dlgBody, ".rpe", false); toggleGroup(dlgBody, ".doul", true);
+  const plus = $("#chg-plus", dlgBody);
+  if (plus) plus.onclick = () => { $("#chg", dlgBody).insertAdjacentHTML("beforeend", ligneAjout()); const n = dlgBody.querySelectorAll(".chg-nom"); n[n.length - 1].focus(); };
+  dlgBody.querySelectorAll(".chg-kg").forEach(i => i.addEventListener("focus", () => i.select()));
 }
 
 function dlgDeplacer(sid) {

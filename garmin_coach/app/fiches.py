@@ -213,3 +213,37 @@ def distance_prevue(structure: dict[str, Any] | None) -> int | None:
 
     total = tot(structure.get("etapes") or [])
     return total or None
+
+
+def charges_prevues(structure: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Exercices chargés d'une séance de renfo ou de crossfit, pour le ressenti (comme la distance en natation).
+
+    Une ligne par exercice (gauche et droite fusionnés : même exercice, même charge), dans l'ordre de la séance :
+    {cle, libelle, prevue_kg, detail}. Libellé : champ `nom` de l'étape (court, en français), sinon le nom de
+    l'exercice du catalogue Garmin. Seules les étapes en répétitions ou avec une charge sont retenues (pas le
+    gainage en durée, ni le cardio)."""
+    if not isinstance(structure, dict) or structure.get("sport") not in ("renfo", "crossfit"):
+        return []
+    out: dict[str, dict[str, Any]] = {}
+
+    def walk(etapes: list[Any], fois: int) -> None:
+        for e in etapes or []:
+            if not isinstance(e, dict):
+                continue
+            if e.get("type") == "repeter":
+                walk(e.get("etapes") or [], fois * int(e.get("fois") or 1))
+                continue
+            if e.get("type") == "repos" or not (e.get("reps") or e.get("charge_kg")):
+                continue
+            libelle = str(e.get("nom") or e.get("exercice") or "").strip()[:80]
+            if not libelle:
+                continue
+            kg = e.get("charge_kg")
+            cle = libelle.lower()
+            if cle in out:
+                continue  # 2e côté (gauche / droite) ou série déjà vue
+            detail = f"{fois} × {e['reps']}" if e.get("reps") else None
+            out[cle] = {"cle": cle, "libelle": libelle, "prevue_kg": float(kg) if kg else None, "detail": detail}
+
+    walk(structure.get("etapes") or [], 1)
+    return list(out.values())

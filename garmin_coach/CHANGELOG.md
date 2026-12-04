@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1
+- Ressenti des séances de renfo et de crossfit : un champ de charge par exercice, pré-rempli avec la charge
+  prévue (comme la distance réelle en natation). Gauche et droite sont regroupés ; « + exercice ajouté » pour
+  un exercice hors programme. Les charges remontent au coach (get_suivi_semaine, list_evenements) avec l'écart
+  au prévu.
+- Structure des séances : champ `nom` facultatif par étape (nom court en français de l'exercice), utilisé comme
+  libellé du champ de charge ; sinon le nom du catalogue Garmin.
+
 ## 0.6.0
 - Page « Séance du jour » hors de l'appli Home Assistant : `https://<domaine>/<jeton de la page>/mcp/seance/`,
   un lien personnel par athlète (onglet Montre du panneau : ouvrir, copier, changer le lien). Elle passe par la

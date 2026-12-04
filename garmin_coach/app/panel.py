@@ -339,7 +339,8 @@ def build_panel(equipe: Any, url_externe: str = "") -> Starlette:
                                    rpe=int(rpe) if rpe not in (None, "") else None,
                                    douleurs=[str(x) for x in (b.get("douleurs") or [])][:10], note=str(b.get("note") or ""),
                                    distance_reelle_m=int(b["distance_reelle_m"]) if b.get("distance_reelle_m") not in (None, "")
-                                   else None)
+                                   else None,
+                                   charges=b.get("charges") if isinstance(b.get("charges"), list) else None)
         except (ValueError, TypeError) as exc:
             return _err(exc)
         return JSONResponse(res)
