@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.2
+- Page « Séance du jour » plus compacte (retour de Lucas) : une ligne par exercice ou par bloc répété
+  (« 4 × Tractions lestées × 5 »), les supersets regroupés en un bloc « 3 × tours de : … », gauche et droite
+  fusionnés (« × 8 / côté »), la durée du repos rappelée dans le bloc. Une case à cocher par bloc.
+- Minuteur de repos retiré (la montre s'en charge).
+- Panneau, onglet Montre : sur Android, « Ouvrir la page » passe le lien au navigateur du téléphone au lieu
+  de l'ouvrir dans l'appli Home Assistant.
+
 ## 0.6.1
 - Ressenti des séances de renfo et de crossfit : un champ de charge par exercice, pré-rempli avec la charge
   prévue (comme la distance réelle en natation). Gauche et droite sont regroupés ; « + exercice ajouté » pour
@@ -13,8 +21,6 @@
   un lien personnel par athlète (onglet Montre du panneau : ouvrir, copier, changer le lien). Elle passe par la
   règle NGINX existante, rien à configurer.
   - Étapes de la séance à cocher (séries dépliées : 1/4, 2/4…), étape en cours mise en avant, progression.
-  - Minuteur de repos qui démarre quand une série est validée, bips sur les 3 dernières secondes, vibration,
-    ±15 s ; il se cale sur l'heure de fin, donc reste juste après une mise en veille.
   - Écran gardé allumé (bouton 🔆), installation sur l'écran d'accueil, fonctionne hors ligne avec le dernier
     chargement. Fiche complète du coach dépliable. Semaine en cours et suivante.
   - Lecture seule ; le jeton est distinct de celui du serveur MCP, n'est jamais envoyé en Referer ni indexé.

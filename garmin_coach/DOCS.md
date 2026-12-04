@@ -75,7 +75,8 @@ Une page légère pour suivre la séance pendant l'entraînement, sans ouvrir l'
   L'adresse publique vient de l'option `url_externe` (sinon de l'adresse du panneau).
 - Sur le téléphone : ouvrir le lien puis « Ajouter à l'écran d'accueil ». La page s'ouvre alors comme une appli,
   hors ligne si besoin (dernières séances chargées), et garde l'écran allumé.
-- Cocher une série lance le repos qui suit ; à la fin, bips et vibration, puis l'étape est validée.
+- Une ligne par exercice ou par bloc répété (« 4 × »), une case à cocher par bloc. Pas de minuteur : la montre s'en charge.
+- Sur Android, « Ouvrir la page » passe le lien au navigateur (l'appli HA ouvrirait sinon la page en interne).
 - Le lien ne donne accès qu'à la lecture des séances de l'athlète. « Changer le lien » l'invalide aussitôt.
 - Réseau : l'URL est de la forme `/<jeton>/mcp/seance/`, déjà routée vers l'add-on par la règle NGINX
   `^/[A-Za-z0-9_-]{32,}/mcp` ; l'add-on reconnaît le jeton de la page avant de vérifier celui du serveur MCP.

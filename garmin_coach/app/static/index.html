@@ -587,7 +587,8 @@ async function pageSeanceHTML() {
   return `<section class="card"><h2>Page séance${state.athletes.length > 1 ? " · " + esc(p.nom || "") : ""}</h2>
     <p class="note">Ta séance à suivre pendant l'entraînement, sans ouvrir Home Assistant : étapes à cocher, minuteur de repos
     qui démarre quand tu valides une série, écran gardé allumé, et elle marche même sans réseau.</p>
-    <p class="note">Ouvre-la une fois, puis dans le menu du navigateur choisis <b>« Ajouter à l'écran d'accueil »</b>.</p>
+    <p class="note">Ouvre-la une fois dans ton navigateur, puis dans son menu choisis <b>« Ajouter à l'écran d'accueil »</b>.
+    Si elle s'ouvre quand même dans Home Assistant, copie le lien et colle-le dans Chrome.</p>
     <div class="actions"><a class="btn primary" id="pgo" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Ouvrir la page</a>
     <button type="button" class="btn" id="pcopy">Copier le lien</button></div>
     <p class="note" style="color:var(--ink3)">Ce lien est personnel : il donne accès à tes séances (en lecture seule) à qui le connaît.
@@ -597,6 +598,16 @@ async function pageSeanceHTML() {
 function brancherPageSeance() {
   const p = state.page; if (!p) return;
   const url = () => (state.page.url_externe || location.origin) + state.page.chemin;
+  // L'appli Home Assistant ouvre en interne les liens de son propre domaine : sur Android, on passe par un lien
+  // intent:// depuis la fenêtre principale, que le téléphone confie à son navigateur.
+  const go = $("#pgo"); if (go) go.onclick = ev => {
+    if (!/Android/i.test(navigator.userAgent)) return;
+    ev.preventDefault();
+    const u = new URL(url());
+    const intent = `intent://${u.host}${u.pathname}#Intent;scheme=https;action=android.intent.action.VIEW;`
+      + `category=android.intent.category.BROWSABLE;S.browser_fallback_url=${encodeURIComponent(u.href)};end`;
+    try { window.top.location.href = intent; } catch (e) { location.href = intent; }
+  };
   const c = $("#pcopy"); if (c) c.onclick = async () => {
     try { await navigator.clipboard.writeText(url()); toast("Lien copié"); }
     catch (e) { prompt("Copie ce lien :", url()); }

@@ -1,7 +1,7 @@
 // Service worker de la page « Séance du jour » : la page s'ouvre instantanément et hors ligne.
 // Coquille (page, manifeste, icône) : servie depuis le cache puis mise à jour en arrière-plan.
 // Données (api) : jamais mises en cache ici ; la page garde elle-même le dernier chargement.
-const CACHE = "seance-v1";
+const CACHE = "seance-v2";
 const COQUILLE = ["./", "manifest.webmanifest", "icon.svg"];
 
 self.addEventListener("install", ev => {

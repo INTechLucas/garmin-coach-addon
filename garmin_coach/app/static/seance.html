@@ -32,7 +32,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--ink);
     font: 16px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; }
-  body { padding-bottom: calc(140px + env(safe-area-inset-bottom)); }
+  body { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
   button { font: inherit; color: inherit; }
 
   header { position: sticky; top: 0; z-index: 5; background: var(--bg);
@@ -81,13 +81,12 @@
   .step .sub { font-size: 13px; color: var(--ink3); margin-top: 2px; }
   .step .val { flex: 0 0 auto; text-align: right; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .step .val small { display: block; font-size: 12px; font-weight: 500; color: var(--ink3); }
-  .step .tour { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px;
-    background: var(--chip); color: var(--ink2); margin-right: 6px; vertical-align: 2px; }
-  .step.repos { min-height: 48px; padding-top: 8px; padding-bottom: 8px; background: color-mix(in srgb, var(--chip) 45%, transparent); }
-  .step.repos .main { font-size: 15px; font-weight: 500; color: var(--ink2); }
-  .step.repos .box { flex-basis: 30px; height: 24px; border-width: 0; color: var(--ink3); font-size: 16px; }
-  .step .go { border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 999px;
-    padding: 6px 12px; font-size: 14px; font-weight: 600; }
+  .step .fois { display: inline-block; font-size: 13px; font-weight: 800; padding: 1px 7px; border-radius: 7px;
+    background: var(--accent-soft); color: var(--accent); margin-right: 6px; vertical-align: 1px; }
+  .step .ln { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; padding: 3px 0; border-top: 1px dashed var(--line); }
+  .step .ln:first-of-type { border-top: 0; margin-top: 4px; }
+  .step .ln span { min-width: 0; }
+  .step .ln b { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
   .step.cur { box-shadow: inset 4px 0 0 var(--accent); background: var(--accent-soft); }
   .step.cur.repos { background: var(--accent-soft); }
   .step.done { opacity: .45; }
@@ -113,22 +112,7 @@
   .vide { text-align: center; color: var(--ink3); padding: 40px 16px; }
   .vide b { display: block; color: var(--ink); font-size: 18px; margin-bottom: 6px; }
 
-  /* Minuteur de repos */
-  #timer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--card); border-top: 1px solid var(--line);
-    box-shadow: 0 -8px 24px rgba(0,0,0,.18); padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
-    transform: translateY(110%); transition: transform .25s; }
-  #timer.show { transform: none; }
-  #timer .lbl { font-size: 13px; color: var(--ink3); text-align: center; }
-  #timer .t { font-size: 64px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; line-height: 1.05; }
-  #timer .t.fin { color: var(--accent); }
-  #timer .next { text-align: center; font-size: 14px; color: var(--ink2); min-height: 20px; margin-bottom: 8px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #timer .row { display: flex; gap: 8px; }
-  #timer .row button { flex: 1; border: 1px solid var(--line); background: var(--bg); border-radius: 12px; padding: 12px 0; font-size: 16px; font-weight: 600; }
-  #timer .row button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  #timer .bar { height: 5px; background: var(--chip); border-radius: 3px; margin: 6px 0 10px; overflow: hidden; }
-  #timer .bar > div { height: 100%; background: var(--accent); width: 100%; }
-  @media (prefers-color-scheme: dark) { #timer .row button.primary { color: #0b1512; } .step.done .box { color: #0b1512; } }
+  @media (prefers-color-scheme: dark) { .step.done .box { color: #0b1512; } }
 </style>
 </head>
 <body>
@@ -142,18 +126,6 @@
   <div class="jours" id="jours"></div>
 </header>
 <main id="vue"><div class="vide">Chargement…</div></main>
-
-<section id="timer" aria-live="polite">
-  <div class="lbl" id="tlbl">Repos</div>
-  <div class="t" id="tval">0:00</div>
-  <div class="bar"><div id="tbar"></div></div>
-  <div class="next" id="tnext"></div>
-  <div class="row">
-    <button type="button" id="tmoins">−15 s</button>
-    <button type="button" id="tplus">+15 s</button>
-    <button type="button" class="primary" id="tstop">Repartir</button>
-  </div>
-</section>
 
 <script>
 "use strict";
@@ -186,37 +158,40 @@ function duree(e) {
 }
 function secondes(e) { return (e.duree_min || 0) * 60 + (e.duree_s || 0); }
 
-/* ---- Structure → liste d'étapes à cocher ---------------------------------------------------------- */
-function deplier(etapes, tours = []) {
+/* ---- Structure → blocs à cocher ------------------------------------------------------------------- */
+// Un bloc = une étape seule, ou une répétition affichée une seule fois avec son nombre de tours (« 4 × »).
+// Les repos ne sont pas des lignes (la montre gère le chrono) : leur durée est rappelée dans le bloc.
+const COTE = /\s*(bras|jambe|côté|cote)?\s*(gauche|droite?)\s*$/i;
+const cleExo = e => String(e.nom || e.exercice || e.note || "").replace(COTE, "").toLowerCase();
+function blocs(etapes) {
   const out = [];
-  etapes.forEach(e => {
-    if (e.type === "repeter") {
-      const n = e.fois || 1;
-      for (let r = 1; r <= n; r++) {
-        let sous = e.etapes || [];
-        if (r === n && e.sans_dernier_repos) {
-          const i = sous.map(x => x.type).lastIndexOf("repos");
-          if (i === sous.length - 1) sous = sous.slice(0, -1);
-        }
-        out.push(...deplier(sous, [...tours, `${r}/${n}`]));
-      }
-    } else out.push({ e, tour: tours[tours.length - 1] || null });
+  (etapes || []).forEach(e => {
+    if (e.type === "repos") return;
+    if (e.type !== "repeter") { out.push({ fois: 1, items: [{ e }], repos: null }); return; }
+    const items = [];
+    (e.etapes || []).forEach(x => {
+      if (x.type === "repos") return;
+      if (x.type === "repeter") { (x.etapes || []).filter(y => y.type !== "repos").forEach(y => items.push({ e: y, fois: x.fois })); return; }
+      const prec = items[items.length - 1];
+      // gauche puis droite du même exercice : une seule ligne « / côté »
+      if (prec && !prec.fois && cleExo(prec.e) && cleExo(prec.e) === cleExo(x) && prec.e.reps === x.reps && prec.e.charge_kg === x.charge_kg) { prec.cotes = true; return; }
+      items.push({ e: x });
+    });
+    if (items.length) out.push({ fois: e.fois || 1, items, repos: (e.etapes || []).find(x => x.type === "repos" && secondes(x)) || null });
   });
   return out;
 }
 
-function decrire(e, sport) {
+function decrire(e, sport, cotes) {
   const t = e.type;
-  const note = (e.note || "").trim();
+  let note = (e.note || "").trim();
   const ex = e.exercice || "";
-  if (t === "repos") {
-    const d = secondes(e);
-    return { repos: true, main: `Repos${d ? " " + (sport === "natation" ? "≈ " : "") + duree(e) : ""}${note ? " · " + note : ""}`, secs: d };
-  }
-  let main = note || ex || TYPE[t] || (t === "effort" ? "Effort" : "Étape");
+  if (cotes) note = note.replace(COTE, "");
+  let main = e.nom || note || ex || TYPE[t] || (t === "effort" ? "Effort" : "Étape");
+  if (e.nom && note === e.nom) note = "";
   const sub = [];
   if (TYPE[t] && main !== TYPE[t] && !main.toLowerCase().startsWith(TYPE[t].toLowerCase())) sub.push(TYPE[t]);
-  if (note && ex) sub.push(ex);
+  if (e.nom && note) sub.push(note); else if (note && ex) sub.push(ex);
   if (e.materiel) sub.push(MAT[e.materiel] || e.materiel);
   if (e.nage === "educatif") sub.push("éducatif");
   const c = e.cible || {};
@@ -224,16 +199,16 @@ function decrire(e, sport) {
   else if (c.fc) sub.push(`FC ${c.fc[0]}–${c.fc[c.fc.length - 1]}`);
   if (c.allure) { const a = Array.isArray(c.allure) ? c.allure : [c.allure]; sub.push(`${a[0]}${a.length > 1 ? "–" + a[a.length - 1] : ""} /km`); }
   let val = "", unite = "";
-  if (e.reps) { val = `× ${e.reps}`; }
+  if (e.reps) { val = `× ${e.reps}${cotes ? " / côté" : ""}`; }
   else if (secondes(e)) { val = duree(e); if (e.fin === "lap" || (sport === "course" && t === "echauffement")) unite = "puis LAP"; }
   else if (e.distance_m && sport !== "natation") { val = e.distance_m >= 1000 ? `${(e.distance_m / 1000).toLocaleString("fr-FR")} km` : `${e.distance_m} m`; }
   else if (e.fin === "lap" && sport !== "natation") { unite = "LAP"; }
   if (e.charge_kg) unite = `${e.charge_kg} kg`;
-  return { main, sub: sub.join(" · "), val, unite, secs: secondes(e) };
+  return { main, sub: sub.join(" · "), val, unite };
 }
 
 /* ---- Coches (gardées sur le téléphone) ------------------------------------------------------------ */
-const cle = s => `chk:${S.data.athlete}:${s.id}:${s.date}`;
+const cle = s => `blk:${S.data.athlete}:${s.id}:${s.date}`;
 function coches(s) { return new Set(store.get(cle(s), [])); }
 function cocher(s, i, oui) {
   const c = coches(s); oui ? c.add(i) : c.delete(i);
@@ -276,11 +251,10 @@ function statutBadge(s) {
 function carte(s, ouverte) {
   const st = s.structure && Array.isArray(s.structure.etapes) ? s.structure : null;
   const sport = (st && st.sport) || s.sport;
-  const items = st ? deplier(st.etapes) : [];
+  const items = st ? blocs(st.etapes) : [];
   const c = coches(s);
   const premier = items.findIndex((_, i) => !c.has(i));
-  const nbEff = items.filter(x => x.e.type !== "repos").length;
-  const fait = items.filter((x, i) => x.e.type !== "repos" && c.has(i)).length;
+  const fait = items.filter((_, i) => c.has(i)).length;
   const deplacee = s.date_initiale && s.date_initiale !== s.date
     ? `<span class="badge">déplacée du ${dt(s.date_initiale).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" })}</span>` : "";
   const head = `<div class="shead" style="border-left-color:var(--${esc(s.sport)},var(--autre))">
@@ -293,19 +267,23 @@ function carte(s, ouverte) {
   }
   let corps = "";
   if (items.length) {
-    corps += `<div class="prog"><div style="width:${nbEff ? Math.round(100 * fait / nbEff) : 0}%"></div></div><ol class="steps">`;
-    items.forEach((x, i) => {
-      const d = decrire(x.e, sport);
-      const tour = x.tour ? `<span class="tour">${esc(x.tour)}</span>` : "";
-      const cls = `step${d.repos ? " repos" : ""}${c.has(i) ? " done" : ""}${i === premier ? " cur" : ""}`;
-      if (d.repos) {
-        corps += `<li class="${cls}" data-i="${i}"><span class="box">⏸</span><div class="txt"><div class="main">${tour}${esc(d.main)}</div></div>
-          ${d.secs ? `<button type="button" class="go" data-t="${i}">▶ ${esc(mmss(d.secs))}</button>` : ""}</li>`;
+    corps += `<div class="prog"><div style="width:${Math.round(100 * fait / items.length)}%"></div></div><ol class="steps">`;
+    items.forEach((b, i) => {
+      const cls = `step${c.has(i) ? " done" : ""}${i === premier ? " cur" : ""}`;
+      const fois = b.fois > 1 ? `<span class="fois">${b.fois} ×</span>` : "";
+      const repos = b.repos ? `repos ${sport === "natation" ? "≈ " : ""}${duree(b.repos)}` : "";
+      let txt, droite = "";
+      if (b.items.length === 1) {
+        const it = b.items[0], d = decrire(it.e, sport, it.cotes);
+        txt = `<div class="main">${fois}${esc(d.main)}</div>${d.sub || repos ? `<div class="sub">${esc([d.sub, repos].filter(Boolean).join(" · "))}</div>` : ""}`;
+        if (d.val || d.unite) droite = `<div class="val">${esc(d.val)}${d.unite ? `<small>${esc(d.unite)}</small>` : ""}</div>`;
       } else {
-        corps += `<li class="${cls}" data-i="${i}"><span class="box">✓</span><div class="txt"><div class="main">${tour}${esc(d.main)}</div>
-          ${d.sub ? `<div class="sub">${esc(d.sub)}</div>` : ""}</div>
-          ${d.val || d.unite ? `<div class="val">${esc(d.val)}${d.unite ? `<small>${esc(d.unite)}</small>` : ""}</div>` : ""}</li>`;
+        const lignes = b.items.map(it => { const d = decrire(it.e, sport, it.cotes);
+          const v = [it.fois ? `${it.fois} ×` : "", d.val, d.unite].filter(Boolean).join(" · ");
+          return `<div class="ln"><span>${esc(d.main)}${d.sub ? ` <small style="color:var(--ink3)">${esc(d.sub)}</small>` : ""}</span>${v ? `<b>${esc(v)}</b>` : ""}</div>`; }).join("");
+        txt = `<div class="main">${fois || ""}<span style="font-weight:500;color:var(--ink2);font-size:14px">${b.fois > 1 ? "tours de :" : "enchaîner :"}</span></div>${lignes}${repos ? `<div class="sub">${esc(repos)} entre les tours</div>` : ""}`;
       }
+      corps += `<li class="${cls}" data-i="${i}"><span class="box">✓</span><div class="txt">${txt}</div>${droite}</li>`;
     });
     corps += `</ol><div class="foot"><button type="button" class="btn" data-raz="1">Tout décocher</button></div>`;
   }
@@ -336,75 +314,17 @@ function render() {
 }
 
 function brancher(card, s) {
-  const st = s.structure;
-  const items = st && Array.isArray(st.etapes) ? deplier(st.etapes) : [];
-  const sport = (st && st.sport) || s.sport;
-  card.querySelectorAll(".step").forEach(li => li.addEventListener("click", ev => {
+  card.querySelectorAll(".step").forEach(li => li.addEventListener("click", () => {
     const i = Number(li.dataset.i);
-    if (ev.target.closest(".go")) { audio(); lancer(s, items, i, sport); return; }
-    audio();
     const oui = !coches(s).has(i);
     cocher(s, i, oui);
-    // Série validée → le repos qui suit démarre tout seul
-    const suiv = items[i + 1];
-    if (oui && suiv && suiv.e.type === "repos" && secondes(suiv.e) && !coches(s).has(i + 1)) lancer(s, items, i + 1, sport);
     render();
     const cur = document.querySelector(`section.card[data-sid="${CSS.escape(s.id)}"] .step.cur`);
     if (oui && cur) cur.scrollIntoView({ block: "center", behavior: "smooth" });
   }));
   const raz = card.querySelector("[data-raz]");
-  if (raz) raz.addEventListener("click", () => { if (confirm("Décocher toute la séance ?")) { store.del(cle(s)); arreter(); render(); } });
+  if (raz) raz.addEventListener("click", () => { if (confirm("Décocher toute la séance ?")) { store.del(cle(s)); render(); } });
 }
-
-/* ---- Minuteur de repos (basé sur l'heure de fin : il survit à une mise en veille) ------------------ */
-let T = store.get("timer", null), tick = null, ctx = null, bips = new Set();
-function audio() {
-  try { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume(); } catch (e) { ctx = null; }
-}
-function bip(freq, ms) {
-  if (!ctx) return;
-  try {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.value = freq; o.type = "sine"; g.gain.value = 0.25;
-    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + ms / 1000);
-  } catch (e) { /* son indisponible */ }
-}
-function lancer(s, items, i, sport) {
-  const e = items[i].e, d = secondes(e);
-  const prochain = items.slice(i + 1).find(x => x.e.type !== "repos");
-  T = { sid: s.id, date: s.date, i, total: d, fin: Date.now() + d * 1000,
-        lbl: `Repos ${items[i].tour ? "· " + items[i].tour : ""}`,
-        next: prochain ? "Ensuite : " + decrire(prochain.e, sport).main + (prochain.tour ? ` (${prochain.tour})` : "") : "Dernière étape terminée 💪" };
-  store.set("timer", T); bips = new Set(); afficher();
-}
-function arreter(valider) {
-  if (T && valider) { const s = S.data && S.data.seances.find(x => x.id === T.sid && x.date === T.date); if (s) cocher(s, T.i, true); }
-  T = null; store.del("timer"); clearInterval(tick); tick = null; $("#timer").classList.remove("show"); render();
-}
-function afficher() {
-  if (!T) { $("#timer").classList.remove("show"); return; }
-  $("#timer").classList.add("show");
-  $("#tlbl").textContent = T.lbl; $("#tnext").textContent = T.next;
-  clearInterval(tick); tick = setInterval(maj, 250); maj();
-}
-function maj() {
-  if (!T) return;
-  const reste = (T.fin - Date.now()) / 1000;
-  const v = $("#tval");
-  if (reste > 0) {
-    v.textContent = mmss(Math.ceil(reste)); v.classList.remove("fin");
-    $("#tbar").style.width = `${Math.max(0, Math.min(100, 100 * reste / (T.total || 1)))}%`;
-    const r = Math.ceil(reste);
-    if (r <= 3 && !bips.has(r)) { bips.add(r); bip(660, 120); }
-  } else {
-    v.textContent = "C'est reparti"; v.classList.add("fin"); $("#tbar").style.width = "0%";
-    if (!bips.has(0)) { bips.add(0); bip(990, 450); if (navigator.vibrate) navigator.vibrate([300, 120, 300]); }
-    if (reste < -8) arreter(true);
-  }
-}
-$("#tplus").addEventListener("click", () => { if (T) { T.fin += 15000; T.total += 15; bips = new Set(); store.set("timer", T); maj(); } });
-$("#tmoins").addEventListener("click", () => { if (T) { T.fin -= 15000; store.set("timer", T); maj(); } });
-$("#tstop").addEventListener("click", () => arreter(true));
 
 /* ---- Écran allumé --------------------------------------------------------------------------------- */
 let verrou = null, veut = store.get("eveil", true);
@@ -451,14 +371,13 @@ async function charger() {
 $("#maj").addEventListener("click", charger);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
-  eveil(); if (T) afficher();
+  eveil();
   if (Date.now() - dernier > 5 * 60 * 1000) charger();
 });
 
 (function init() {
   const d = store.get("donnees", null);
   if (d) appliquer(d);
-  if (T) afficher();
   eveil();
   charger();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(() => {});
