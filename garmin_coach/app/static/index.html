@@ -114,6 +114,8 @@
   .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .actions button, .btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 13px;
     font-weight: 600; padding: 6px 11px; border-radius: 9px; cursor: pointer; }
+  a.btn { text-decoration: none; display: inline-block; }
+  .linkbtn { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
   .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--card); }
   .sc details { margin-top: 6px; } .sc details summary { cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 600; }
   .alerte { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 8px 12px; font-size: 13.5px; margin-bottom: 8px; }
@@ -530,7 +532,8 @@ async function renderMontre() {
       <div class="actions"><button class="btn primary" id="mgo">Se connecter</button></div></form>
       <p class="note" style="color:var(--ink3)">Connexion non officielle (celle de l'appli Garmin Connect) : si Garmin la modifie, l'envoi peut s'arrêter, le reste du coach continue de fonctionner.</p>`;
   }
-  view.innerHTML = h + `</section>`;
+  view.innerHTML = h + `</section>` + await pageSeanceHTML();
+  brancherPageSeance();
   const f = $("#mlogin");
   if (f) f.onsubmit = async ev => {
     ev.preventDefault();
@@ -547,6 +550,32 @@ async function renderMontre() {
   const s1 = $("#msync"); if (s1) s1.onclick = async () => { s1.disabled = true; s1.textContent = "Synchronisation…";
     try { const r = await post("api/montre/synchroniser"); toast(`${r.envoyees || 0} séance(s) à jour`); } catch (e) { toast(e.message); } renderMontre(); };
   const o = $("#mout"); if (o) o.onclick = async () => { await post("api/montre/deconnexion"); renderMontre(); };
+}
+
+async function pageSeanceHTML() {
+  try { state.page = await api("api/page"); } catch (e) { return ""; }
+  const p = state.page, url = (p.url_externe || location.origin) + p.chemin;
+  return `<section class="card"><h2>Page séance${state.athletes.length > 1 ? " · " + esc(p.nom || "") : ""}</h2>
+    <p class="note">Ta séance à suivre pendant l'entraînement, sans ouvrir Home Assistant : étapes à cocher, minuteur de repos
+    qui démarre quand tu valides une série, écran gardé allumé, et elle marche même sans réseau.</p>
+    <p class="note">Ouvre-la une fois, puis dans le menu du navigateur choisis <b>« Ajouter à l'écran d'accueil »</b>.</p>
+    <div class="actions"><a class="btn primary" id="pgo" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Ouvrir la page</a>
+    <button type="button" class="btn" id="pcopy">Copier le lien</button></div>
+    <p class="note" style="color:var(--ink3)">Ce lien est personnel : il donne accès à tes séances (en lecture seule) à qui le connaît.
+    En cas de doute, <button type="button" class="linkbtn" id="pnew">change-le</button> (l'ancien cessera de marcher).</p></section>`;
+}
+
+function brancherPageSeance() {
+  const p = state.page; if (!p) return;
+  const url = () => (state.page.url_externe || location.origin) + state.page.chemin;
+  const c = $("#pcopy"); if (c) c.onclick = async () => {
+    try { await navigator.clipboard.writeText(url()); toast("Lien copié"); }
+    catch (e) { prompt("Copie ce lien :", url()); }
+  };
+  const n = $("#pnew"); if (n) n.onclick = async () => {
+    if (!confirm("Créer un nouveau lien ? L'ancien ne marchera plus (pense à refaire le raccourci sur l'écran d'accueil).")) return;
+    try { await post("api/page/renouveler"); toast("Nouveau lien créé"); renderMontre(); } catch (e) { toast(e.message); }
+  };
 }
 
 async function render() {

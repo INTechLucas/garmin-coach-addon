@@ -1,5 +1,5 @@
 name: Garmin Coach MCP
-version: "0.5.5"
+version: "0.6.0"
 slug: garmin_coach_mcp
 description: "Coach Claude pour un ou plusieurs athlètes (binôme de swimrun) : données Garmin, panneau Coach, envoi des séances sur la montre"
 url: https://github.com/INTechLucas/garmin-coach-addon
@@ -29,6 +29,7 @@ options:
   ssl: true
   certfile: fullchain.pem
   keyfile: privkey.pem
+  url_externe: "https://barbamaison.duckdns.org"
   log_level: info
 schema:
   athletes:
@@ -41,4 +42,5 @@ schema:
   ssl: bool
   certfile: str
   keyfile: str
+  url_externe: "url?"
   log_level: list(debug|info|warning|error)

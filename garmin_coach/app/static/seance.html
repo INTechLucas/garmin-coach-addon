@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Séance du jour</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --ink: #14181f; --ink2: #4a5260; --ink3: #7b8494;
+    --line: #e3e6eb; --accent: #0f766e; --accent-soft: #e6f4f2; --warn: #b45309; --warn-soft: #fdf2e3;
+    --ok: #15803d; --ok-soft: #e8f5ec; --chip: #eef0f3;
+    --course: #0f766e; --natation: #2563eb; --swimrun: #7c3aed; --renfo: #c2410c; --crossfit: #c2410c;
+    --velo: #a16207; --autre: #64748b;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111418; --card: #1b1f25; --ink: #eef1f5; --ink2: #b8c0cc; --ink3: #8b94a3;
+      --line: #2b313a; --accent: #2dd4bf; --accent-soft: #123430; --warn: #fbbf24; --warn-soft: #3a2c10;
+      --ok: #4ade80; --ok-soft: #11301c; --chip: #262b33;
+      --course: #2dd4bf; --natation: #60a5fa; --swimrun: #a78bfa; --renfo: #fb923c; --crossfit: #fb923c;
+      --velo: #facc15; --autre: #94a3b8;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding-bottom: calc(140px + env(safe-area-inset-bottom)); }
+  button { font: inherit; color: inherit; }
+
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg);
+    padding: calc(10px + env(safe-area-inset-top)) 16px 8px; border-bottom: 1px solid var(--line); }
+  .top { display: flex; align-items: center; gap: 8px; }
+  .top h1 { font-size: 17px; margin: 0; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .iconbtn { border: 1px solid var(--line); background: var(--card); border-radius: 999px;
+    height: 34px; min-width: 34px; padding: 0 10px; font-size: 13px; color: var(--ink2); }
+  .iconbtn.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+  .etat { font-size: 12px; color: var(--ink3); margin-top: 2px; min-height: 16px; }
+  .etat.warn { color: var(--warn); }
+
+  .jours { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: none; }
+  .jours::-webkit-scrollbar { display: none; }
+  .jour { flex: 0 0 auto; width: 46px; border: 1px solid var(--line); background: var(--card); border-radius: 12px;
+    padding: 5px 0 6px; text-align: center; }
+  .jour .j { font-size: 11px; color: var(--ink3); text-transform: uppercase; letter-spacing: .02em; }
+  .jour .n { font-size: 17px; font-weight: 700; }
+  .jour .dots { display: flex; gap: 3px; justify-content: center; height: 6px; margin-top: 2px; }
+  .jour .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--autre); }
+  .jour .dot.fait { opacity: .35; }
+  .jour.today .n { color: var(--accent); }
+  .jour.sel { border-color: var(--accent); background: var(--accent-soft); }
+  .sep { flex: 0 0 1px; background: var(--line); margin: 6px 2px; }
+
+  main { padding: 12px 16px; max-width: 640px; margin: 0 auto; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 14px; overflow: hidden; }
+  .shead { padding: 14px 16px 12px; border-left: 5px solid var(--autre); }
+  .shead h2 { font-size: 20px; line-height: 1.25; margin: 0 0 4px; }
+  .shead .resume { color: var(--ink2); font-size: 14px; margin: 6px 0 0; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--ink2); }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+
+  .prog { height: 4px; background: var(--chip); }
+  .prog > div { height: 100%; background: var(--accent); width: 0; transition: width .3s; }
+
+  ol.steps { list-style: none; margin: 0; padding: 0; }
+  .step { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 16px; border-top: 1px solid var(--line);
+    min-height: 64px; cursor: pointer; user-select: none; }
+  .step .box { flex: 0 0 30px; height: 30px; border-radius: 9px; border: 2px solid var(--ink3); display: grid; place-items: center;
+    font-size: 18px; font-weight: 700; color: transparent; }
+  .step .txt { flex: 1; min-width: 0; }
+  .step .main { font-size: 17px; font-weight: 600; line-height: 1.3; }
+  .step .sub { font-size: 13px; color: var(--ink3); margin-top: 2px; }
+  .step .val { flex: 0 0 auto; text-align: right; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .step .val small { display: block; font-size: 12px; font-weight: 500; color: var(--ink3); }
+  .step .tour { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px;
+    background: var(--chip); color: var(--ink2); margin-right: 6px; vertical-align: 2px; }
+  .step.repos { min-height: 48px; padding-top: 8px; padding-bottom: 8px; background: color-mix(in srgb, var(--chip) 45%, transparent); }
+  .step.repos .main { font-size: 15px; font-weight: 500; color: var(--ink2); }
+  .step.repos .box { flex-basis: 30px; height: 24px; border-width: 0; color: var(--ink3); font-size: 16px; }
+  .step .go { border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 999px;
+    padding: 6px 12px; font-size: 14px; font-weight: 600; }
+  .step.cur { box-shadow: inset 4px 0 0 var(--accent); background: var(--accent-soft); }
+  .step.cur.repos { background: var(--accent-soft); }
+  .step.done { opacity: .45; }
+  .step.done .box { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .step.done .main { text-decoration: line-through; }
+
+  .foot { display: flex; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); }
+  .btn { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 9px 14px; font-size: 14px; }
+  details.fiche { border-top: 1px solid var(--line); }
+  details.fiche > summary { padding: 13px 16px; font-weight: 600; cursor: pointer; list-style: none; color: var(--accent); }
+  details.fiche > summary::-webkit-details-marker { display: none; }
+  details.fiche > summary::after { content: " ▾"; }
+  details.fiche[open] > summary::after { content: " ▴"; }
+  .md { padding: 0 16px 14px; font-size: 15px; overflow-x: auto; }
+  .md h2 { font-size: 16px; margin: 16px 0 6px; }
+  .md img { max-width: 100%; height: auto; }
+  .md table { border-collapse: collapse; font-size: 13px; width: 100%; }
+  .md th, .md td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: top; }
+  .md ul, .md ol { padding-left: 20px; }
+  details.autre > summary { list-style: none; cursor: pointer; }
+  details.autre > summary::-webkit-details-marker { display: none; }
+
+  .vide { text-align: center; color: var(--ink3); padding: 40px 16px; }
+  .vide b { display: block; color: var(--ink); font-size: 18px; margin-bottom: 6px; }
+
+  /* Minuteur de repos */
+  #timer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--card); border-top: 1px solid var(--line);
+    box-shadow: 0 -8px 24px rgba(0,0,0,.18); padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+    transform: translateY(110%); transition: transform .25s; }
+  #timer.show { transform: none; }
+  #timer .lbl { font-size: 13px; color: var(--ink3); text-align: center; }
+  #timer .t { font-size: 64px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; line-height: 1.05; }
+  #timer .t.fin { color: var(--accent); }
+  #timer .next { text-align: center; font-size: 14px; color: var(--ink2); min-height: 20px; margin-bottom: 8px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #timer .row { display: flex; gap: 8px; }
+  #timer .row button { flex: 1; border: 1px solid var(--line); background: var(--bg); border-radius: 12px; padding: 12px 0; font-size: 16px; font-weight: 600; }
+  #timer .row button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #timer .bar { height: 5px; background: var(--chip); border-radius: 3px; margin: 6px 0 10px; overflow: hidden; }
+  #timer .bar > div { height: 100%; background: var(--accent); width: 100%; }
+  @media (prefers-color-scheme: dark) { #timer .row button.primary { color: #0b1512; } .step.done .box { color: #0b1512; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1 id="titre">Séance du jour</h1>
+    <button class="iconbtn" id="eveil" type="button" title="Garder l'écran allumé">🔆</button>
+    <button class="iconbtn" id="maj" type="button" title="Mettre à jour">↻</button>
+  </div>
+  <div class="etat" id="etat"></div>
+  <div class="jours" id="jours"></div>
+</header>
+<main id="vue"><div class="vide">Chargement…</div></main>
+
+<section id="timer" aria-live="polite">
+  <div class="lbl" id="tlbl">Repos</div>
+  <div class="t" id="tval">0:00</div>
+  <div class="bar"><div id="tbar"></div></div>
+  <div class="next" id="tnext"></div>
+  <div class="row">
+    <button type="button" id="tmoins">−15 s</button>
+    <button type="button" id="tplus">+15 s</button>
+    <button type="button" class="primary" id="tstop">Repartir</button>
+  </div>
+</section>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// Clés propres à ce lien : le domaine est partagé avec Home Assistant (et éventuellement l'autre athlète)
+const P = "seance:" + location.pathname.split("/")[1].slice(0, 10) + ":";
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(P + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(P + k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } },
+  del(k) { try { localStorage.removeItem(P + k); } catch (e) { /* idem */ } },
+};
+
+const SPORT = { course: "Course", natation: "Natation", swimrun: "Swimrun", renfo: "Renfo", crossfit: "CrossFit", velo: "Vélo" };
+const TYPE = { echauffement: "Échauffement", effort: "", recup: "Récup", repos: "Repos", retour: "Retour au calme", autre: "" };
+const MAT = { pull: "pull", plaquettes: "plaquettes", palmes: "palmes", planche: "planche", tuba: "tuba" };
+const JOURS = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
+
+const S = { data: null, jour: null, ouvert: {} };
+
+function iso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+function dt(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
+function mmss(sec) { sec = Math.max(0, Math.round(sec)); const m = Math.floor(sec / 60), s = sec % 60; return `${m}:${String(s).padStart(2, "0")}`; }
+function duree(e) {
+  const s = (e.duree_min || 0) * 60 + (e.duree_s || 0);
+  if (!s) return null;
+  if (s >= 600 && s % 60 === 0) return `${s / 60}'`;
+  if (s < 60) return `${s}″`;
+  return mmss(s);
+}
+function secondes(e) { return (e.duree_min || 0) * 60 + (e.duree_s || 0); }
+
+/* ---- Structure → liste d'étapes à cocher ---------------------------------------------------------- */
+function deplier(etapes, tours = []) {
+  const out = [];
+  etapes.forEach(e => {
+    if (e.type === "repeter") {
+      const n = e.fois || 1;
+      for (let r = 1; r <= n; r++) {
+        let sous = e.etapes || [];
+        if (r === n && e.sans_dernier_repos) {
+          const i = sous.map(x => x.type).lastIndexOf("repos");
+          if (i === sous.length - 1) sous = sous.slice(0, -1);
+        }
+        out.push(...deplier(sous, [...tours, `${r}/${n}`]));
+      }
+    } else out.push({ e, tour: tours[tours.length - 1] || null });
+  });
+  return out;
+}
+
+function decrire(e, sport) {
+  const t = e.type;
+  const note = (e.note || "").trim();
+  const ex = e.exercice || "";
+  if (t === "repos") {
+    const d = secondes(e);
+    return { repos: true, main: `Repos${d ? " " + (sport === "natation" ? "≈ " : "") + duree(e) : ""}${note ? " · " + note : ""}`, secs: d };
+  }
+  let main = note || ex || TYPE[t] || (t === "effort" ? "Effort" : "Étape");
+  const sub = [];
+  if (TYPE[t] && main !== TYPE[t] && !main.toLowerCase().startsWith(TYPE[t].toLowerCase())) sub.push(TYPE[t]);
+  if (note && ex) sub.push(ex);
+  if (e.materiel) sub.push(MAT[e.materiel] || e.materiel);
+  if (e.nage === "educatif") sub.push("éducatif");
+  const c = e.cible || {};
+  if (c.fc_max) sub.push(`FC ≤ ${c.fc_max}`);
+  else if (c.fc) sub.push(`FC ${c.fc[0]}–${c.fc[c.fc.length - 1]}`);
+  if (c.allure) { const a = Array.isArray(c.allure) ? c.allure : [c.allure]; sub.push(`${a[0]}${a.length > 1 ? "–" + a[a.length - 1] : ""} /km`); }
+  let val = "", unite = "";
+  if (e.reps) { val = `× ${e.reps}`; }
+  else if (secondes(e)) { val = duree(e); if (e.fin === "lap" || (sport === "course" && t === "echauffement")) unite = "puis LAP"; }
+  else if (e.distance_m && sport !== "natation") { val = e.distance_m >= 1000 ? `${(e.distance_m / 1000).toLocaleString("fr-FR")} km` : `${e.distance_m} m`; }
+  else if (e.fin === "lap" && sport !== "natation") { unite = "LAP"; }
+  if (e.charge_kg) unite = `${e.charge_kg} kg`;
+  return { main, sub: sub.join(" · "), val, unite, secs: secondes(e) };
+}
+
+/* ---- Coches (gardées sur le téléphone) ------------------------------------------------------------ */
+const cle = s => `chk:${S.data.athlete}:${s.id}:${s.date}`;
+function coches(s) { return new Set(store.get(cle(s), [])); }
+function cocher(s, i, oui) {
+  const c = coches(s); oui ? c.add(i) : c.delete(i);
+  c.size ? store.set(cle(s), [...c]) : store.del(cle(s));
+}
+
+/* ---- Rendu ---------------------------------------------------------------------------------------- */
+function choisirJour() {
+  const auj = S.data.aujourdhui, ss = S.data.seances;
+  if (ss.some(s => s.date === auj && s.statut !== "realisee")) return auj;
+  const futur = ss.filter(s => s.date > auj && s.statut !== "realisee").map(s => s.date).sort()[0];
+  if (futur && (dt(futur) - dt(auj)) / 864e5 <= 2) return futur;
+  return auj;
+}
+
+function renderJours() {
+  const auj = dt(S.data.aujourdhui);
+  const lundi = new Date(auj); lundi.setDate(auj.getDate() - ((auj.getDay() + 6) % 7));
+  let h = "";
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(lundi); d.setDate(lundi.getDate() + i);
+    const k = iso(d);
+    if (i === 7) h += `<div class="sep"></div>`;
+    const ss = S.data.seances.filter(s => s.date === k);
+    h += `<button type="button" class="jour${k === S.data.aujourdhui ? " today" : ""}${k === S.jour ? " sel" : ""}" data-j="${k}">
+      <div class="j">${JOURS[d.getDay()]}</div><div class="n">${d.getDate()}</div>
+      <div class="dots">${ss.map(s => `<span class="dot${s.statut === "realisee" ? " fait" : ""}" style="background:var(--${esc(s.sport)},var(--autre))"></span>`).join("")}</div></button>`;
+  }
+  const el = $("#jours"); el.innerHTML = h;
+  el.querySelectorAll(".jour").forEach(b => b.addEventListener("click", () => { S.jour = b.dataset.j; render(); }));
+  const sel = el.querySelector(".sel"); if (sel) sel.scrollIntoView({ inline: "center", block: "nearest" });
+}
+
+function statutBadge(s) {
+  if (s.statut === "realisee") return `<span class="badge ok">✓ Faite</span>`;
+  if (s.statut === "manquee") return `<span class="badge warn">Non faite</span>`;
+  return "";
+}
+
+function carte(s, ouverte) {
+  const st = s.structure && Array.isArray(s.structure.etapes) ? s.structure : null;
+  const sport = (st && st.sport) || s.sport;
+  const items = st ? deplier(st.etapes) : [];
+  const c = coches(s);
+  const premier = items.findIndex((_, i) => !c.has(i));
+  const nbEff = items.filter(x => x.e.type !== "repos").length;
+  const fait = items.filter((x, i) => x.e.type !== "repos" && c.has(i)).length;
+  const deplacee = s.date_initiale && s.date_initiale !== s.date
+    ? `<span class="badge">déplacée du ${dt(s.date_initiale).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" })}</span>` : "";
+  const head = `<div class="shead" style="border-left-color:var(--${esc(s.sport)},var(--autre))">
+      <div class="badges"><span class="badge">${esc(SPORT[s.sport] || s.sport || "Séance")}</span>
+      ${s.distance_prevue_m ? `<span class="badge">${s.distance_prevue_m.toLocaleString("fr-FR")} m</span>` : ""}
+      ${s.commune ? `<span class="badge">👥 binôme</span>` : ""}${deplacee}${statutBadge(s)}</div>
+      <h2>${esc(s.titre)}</h2>${s.resume ? `<p class="resume">${esc(s.resume)}</p>` : ""}</div>`;
+  if (!ouverte) {
+    return `<details class="card autre" data-sid="${esc(s.id)}"><summary>${head}</summary></details>`;
+  }
+  let corps = "";
+  if (items.length) {
+    corps += `<div class="prog"><div style="width:${nbEff ? Math.round(100 * fait / nbEff) : 0}%"></div></div><ol class="steps">`;
+    items.forEach((x, i) => {
+      const d = decrire(x.e, sport);
+      const tour = x.tour ? `<span class="tour">${esc(x.tour)}</span>` : "";
+      const cls = `step${d.repos ? " repos" : ""}${c.has(i) ? " done" : ""}${i === premier ? " cur" : ""}`;
+      if (d.repos) {
+        corps += `<li class="${cls}" data-i="${i}"><span class="box">⏸</span><div class="txt"><div class="main">${tour}${esc(d.main)}</div></div>
+          ${d.secs ? `<button type="button" class="go" data-t="${i}">▶ ${esc(mmss(d.secs))}</button>` : ""}</li>`;
+      } else {
+        corps += `<li class="${cls}" data-i="${i}"><span class="box">✓</span><div class="txt"><div class="main">${tour}${esc(d.main)}</div>
+          ${d.sub ? `<div class="sub">${esc(d.sub)}</div>` : ""}</div>
+          ${d.val || d.unite ? `<div class="val">${esc(d.val)}${d.unite ? `<small>${esc(d.unite)}</small>` : ""}</div>` : ""}</li>`;
+      }
+    });
+    corps += `</ol><div class="foot"><button type="button" class="btn" data-raz="1">Tout décocher</button></div>`;
+  }
+  corps += `<details class="fiche"${items.length ? "" : " open"}><summary>Fiche complète du coach</summary><div class="md">${s.html || ""}</div></details>`;
+  return `<section class="card" data-sid="${esc(s.id)}">${head}${corps}</section>`;
+}
+
+function render() {
+  if (!S.data) return;
+  $("#titre").textContent = `Séance du jour · ${S.data.nom}`;
+  renderJours();
+  const ss = S.data.seances.filter(s => s.date === S.jour);
+  const lib = dt(S.jour).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  if (!ss.length) {
+    $("#vue").innerHTML = `<div class="vide"><b>Rien de prévu ${S.jour === S.data.aujourdhui ? "aujourd'hui" : "le " + esc(lib)}</b>Repos, ou choisis un autre jour en haut.</div>`;
+    return;
+  }
+  // La première séance non faite du jour est ouverte ; les autres sont repliées (touchez pour ouvrir)
+  const enCours = ss.find(s => s.statut !== "realisee" && coches(s).size);
+  const defaut = (enCours || ss.find(s => s.statut !== "realisee") || ss[0]).id;
+  if (!S.ouvert[S.jour]) { const o = store.get("ouvert", {}); if (ss.some(s => s.id === o[S.jour])) S.ouvert[S.jour] = o[S.jour]; }
+  const ouverte = id => (S.ouvert[S.jour] || defaut) === id;
+  $("#vue").innerHTML = ss.map(s => carte(s, ouverte(s.id))).join("");
+  $("#vue").querySelectorAll("details.autre").forEach(d => d.addEventListener("toggle", () => {
+    if (d.open) { S.ouvert[S.jour] = d.dataset.sid; store.set("ouvert", { [S.jour]: d.dataset.sid }); render(); }
+  }));
+  $("#vue").querySelectorAll("section.card[data-sid]").forEach(card => brancher(card, ss.find(s => s.id === card.dataset.sid)));
+}
+
+function brancher(card, s) {
+  const st = s.structure;
+  const items = st && Array.isArray(st.etapes) ? deplier(st.etapes) : [];
+  const sport = (st && st.sport) || s.sport;
+  card.querySelectorAll(".step").forEach(li => li.addEventListener("click", ev => {
+    const i = Number(li.dataset.i);
+    if (ev.target.closest(".go")) { audio(); lancer(s, items, i, sport); return; }
+    audio();
+    const oui = !coches(s).has(i);
+    cocher(s, i, oui);
+    // Série validée → le repos qui suit démarre tout seul
+    const suiv = items[i + 1];
+    if (oui && suiv && suiv.e.type === "repos" && secondes(suiv.e) && !coches(s).has(i + 1)) lancer(s, items, i + 1, sport);
+    render();
+    const cur = document.querySelector(`section.card[data-sid="${CSS.escape(s.id)}"] .step.cur`);
+    if (oui && cur) cur.scrollIntoView({ block: "center", behavior: "smooth" });
+  }));
+  const raz = card.querySelector("[data-raz]");
+  if (raz) raz.addEventListener("click", () => { if (confirm("Décocher toute la séance ?")) { store.del(cle(s)); arreter(); render(); } });
+}
+
+/* ---- Minuteur de repos (basé sur l'heure de fin : il survit à une mise en veille) ------------------ */
+let T = store.get("timer", null), tick = null, ctx = null, bips = new Set();
+function audio() {
+  try { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume(); } catch (e) { ctx = null; }
+}
+function bip(freq, ms) {
+  if (!ctx) return;
+  try {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = freq; o.type = "sine"; g.gain.value = 0.25;
+    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + ms / 1000);
+  } catch (e) { /* son indisponible */ }
+}
+function lancer(s, items, i, sport) {
+  const e = items[i].e, d = secondes(e);
+  const prochain = items.slice(i + 1).find(x => x.e.type !== "repos");
+  T = { sid: s.id, date: s.date, i, total: d, fin: Date.now() + d * 1000,
+        lbl: `Repos ${items[i].tour ? "· " + items[i].tour : ""}`,
+        next: prochain ? "Ensuite : " + decrire(prochain.e, sport).main + (prochain.tour ? ` (${prochain.tour})` : "") : "Dernière étape terminée 💪" };
+  store.set("timer", T); bips = new Set(); afficher();
+}
+function arreter(valider) {
+  if (T && valider) { const s = S.data && S.data.seances.find(x => x.id === T.sid && x.date === T.date); if (s) cocher(s, T.i, true); }
+  T = null; store.del("timer"); clearInterval(tick); tick = null; $("#timer").classList.remove("show"); render();
+}
+function afficher() {
+  if (!T) { $("#timer").classList.remove("show"); return; }
+  $("#timer").classList.add("show");
+  $("#tlbl").textContent = T.lbl; $("#tnext").textContent = T.next;
+  clearInterval(tick); tick = setInterval(maj, 250); maj();
+}
+function maj() {
+  if (!T) return;
+  const reste = (T.fin - Date.now()) / 1000;
+  const v = $("#tval");
+  if (reste > 0) {
+    v.textContent = mmss(Math.ceil(reste)); v.classList.remove("fin");
+    $("#tbar").style.width = `${Math.max(0, Math.min(100, 100 * reste / (T.total || 1)))}%`;
+    const r = Math.ceil(reste);
+    if (r <= 3 && !bips.has(r)) { bips.add(r); bip(660, 120); }
+  } else {
+    v.textContent = "C'est reparti"; v.classList.add("fin"); $("#tbar").style.width = "0%";
+    if (!bips.has(0)) { bips.add(0); bip(990, 450); if (navigator.vibrate) navigator.vibrate([300, 120, 300]); }
+    if (reste < -8) arreter(true);
+  }
+}
+$("#tplus").addEventListener("click", () => { if (T) { T.fin += 15000; T.total += 15; bips = new Set(); store.set("timer", T); maj(); } });
+$("#tmoins").addEventListener("click", () => { if (T) { T.fin -= 15000; store.set("timer", T); maj(); } });
+$("#tstop").addEventListener("click", () => arreter(true));
+
+/* ---- Écran allumé --------------------------------------------------------------------------------- */
+let verrou = null, veut = store.get("eveil", true);
+async function eveil() {
+  const b = $("#eveil");
+  if (!("wakeLock" in navigator)) { b.hidden = true; return; }
+  if (veut && document.visibilityState === "visible" && !verrou) {
+    try { verrou = await navigator.wakeLock.request("screen"); verrou.addEventListener("release", () => { verrou = null; b.classList.remove("on"); }); }
+    catch (e) { verrou = null; }
+  }
+  if (!veut && verrou) { try { await verrou.release(); } catch (e) { /* déjà libéré */ } verrou = null; }
+  b.classList.toggle("on", !!verrou);
+  b.title = verrou ? "Écran gardé allumé (toucher pour désactiver)" : "Garder l'écran allumé";
+}
+$("#eveil").addEventListener("click", () => { veut = !verrou; store.set("eveil", veut); eveil(); });
+
+/* ---- Données : affichage immédiat du dernier chargement, puis mise à jour -------------------------- */
+function etat(txt, warn) { const e = $("#etat"); e.textContent = txt; e.classList.toggle("warn", !!warn); }
+function heure(isoStr) { return new Date(isoStr).toLocaleString("fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit" }); }
+function appliquer(d) {
+  const garder = S.data && S.jour;
+  S.data = d;
+  // Les dates « aujourd'hui » viennent du téléphone, pour que la page reste juste hors ligne après minuit
+  S.data.aujourdhui = iso(new Date());
+  if (!garder || !S.jour) S.jour = choisirJour();
+  render();
+}
+let charge = false, dernier = 0;
+async function charger() {
+  if (charge) return; charge = true; $("#maj").disabled = true;
+  try {
+    const r = await fetch("api", { cache: "no-store", headers: { Accept: "application/json" } });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+    store.set("donnees", d); dernier = Date.now();
+    appliquer(d); etat("");
+  } catch (e) {
+    const d = store.get("donnees", null);
+    if (d && !S.data) appliquer(d);
+    if (d) etat(`Hors ligne · séances du ${heure(d.genere)}`, true);
+    else { etat("Impossible de charger les séances. Vérifie la connexion puis ↻.", true); $("#vue").innerHTML = `<div class="vide"><b>Pas encore de données</b>Ouvre la page une fois avec du réseau : elle restera ensuite disponible hors ligne.</div>`; }
+  } finally { charge = false; $("#maj").disabled = false; }
+}
+$("#maj").addEventListener("click", charger);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  eveil(); if (T) afficher();
+  if (Date.now() - dernier > 5 * 60 * 1000) charger();
+});
+
+(function init() {
+  const d = store.get("donnees", null);
+  if (d) appliquer(d);
+  if (T) afficher();
+  eveil();
+  charger();
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(() => {});
+})();
+</script>
+</body>
+</html>

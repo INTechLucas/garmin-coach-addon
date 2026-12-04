@@ -203,7 +203,7 @@ def build_server(equipe: Equipe) -> MCPServer:
 
     # ---- Fiches du panneau Coach ------------------------------------------------
     @mcp.tool(annotations=WRITE)
-    def publish_fiche(type: str, titre: str, contenu: str, resume: str | None = None,
+    def publish_fiche(type: str, titre: str | None = None, contenu: str | None = None, resume: str | None = None,
                       date: str | None = None, semaine: str | None = None, id: str | None = None,
                       sport: str | None = None, intensite: str | None = None,
                       structure: dict[str, Any] | None = None, athlete: str | None = None,
@@ -246,8 +246,21 @@ def build_server(equipe: Equipe) -> MCPServer:
         distance prévue de la séance et l'athlète saisit la distance réelle dans son ressenti ;
         renfo → séries en reps (LAP quand c'est fait) et repos chronométrés ; crossfit → blocs chronométrés
         (AMRAP = un effort en durée, EMOM = repeter de 60 s, for time = fin lap).
-        structure={} retire l'entraînement de la montre."""
+        structure={} retire l'entraînement de la montre.
+
+        Mise à jour partielle : avec l'id d'une fiche existante, titre, contenu, resume, date et semaine
+        sont facultatifs et gardent leur valeur actuelle (ex. ne republier que la structure pour changer
+        les notes affichées sur la montre)."""
         A = _a(athlete)
+        old = A.store.get(type, id) if id else None
+        if contenu is None or titre is None:
+            if not old:
+                raise ToolError("titre et contenu obligatoires pour une nouvelle fiche (ou donner l'id d'une fiche existante)")
+            titre = old["titre"] if titre is None else titre
+            contenu = old.get("contenu", "") if contenu is None else contenu
+            resume = old.get("resume") if resume is None else resume
+            date = old.get("date") if date is None else date
+            semaine = old.get("semaine") if semaine is None else semaine
         if structure:
             try:
                 build_workout(titre, structure, resume)

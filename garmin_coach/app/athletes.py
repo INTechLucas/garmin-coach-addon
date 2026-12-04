@@ -11,7 +11,9 @@ Le premier athlète de la liste est l'athlète par défaut (outils MCP appelés 
 from __future__ import annotations
 
 import logging
+import os
 import re
+import secrets
 import shutil
 import unicodedata
 from dataclasses import dataclass, field
@@ -44,6 +46,7 @@ class Athlete:
     suivi: SuiviStore
     montre: MontreSync
     cache: Any = field(default=None)
+    page: Any = field(default=None)  # PageToken : lien de la page « Séance du jour »
 
     def info(self) -> dict[str, Any]:
         return {"id": self.id, "nom": self.nom, "cle_garmin": self.garmin.configure,
@@ -81,6 +84,45 @@ class Equipe:
 
     def partenaires(self, a: Athlete) -> list[Athlete]:
         return [x for x in self.liste if x.id != a.id]
+
+    def par_jeton_page(self, jeton: str) -> Athlete | None:
+        """Athlète dont le jeton de la page « Séance du jour » vaut jeton (comparaison à temps constant)."""
+        trouve = None
+        for a in self.liste:
+            if a.page and a.page.verifie(jeton):
+                trouve = a
+        return trouve
+
+
+class PageToken:
+    """Jeton secret du lien de la page « Séance du jour » d'un athlète (/data/athletes/<id>/page_token).
+
+    Il n'ouvre que la lecture des séances de cet athlète. 43 caractères [A-Za-z0-9_-] : compatible avec la
+    règle NGINX existante (^/<segment de 32 caractères ou plus>/mcp), donc aucune configuration à changer."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        try:
+            self.valeur = path.read_text().strip()
+        except OSError:
+            self.valeur = ""
+        if len(self.valeur) < 32:
+            self.renouveler()
+
+    def renouveler(self) -> str:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.valeur = secrets.token_urlsafe(32)
+        fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(self.valeur)
+        return self.valeur
+
+    def verifie(self, jeton: str) -> bool:
+        return secrets.compare_digest(jeton.encode(), self.valeur.encode())
+
+    @property
+    def chemin(self) -> str:
+        return f"/{self.valeur}/mcp/seance/"
 
 
 def lire_config(options: dict[str, Any]) -> list[dict[str, Any]]:
@@ -145,7 +187,8 @@ def construire(options: dict[str, Any], share_root: Path, data_dir: Path) -> Equ
         suivi = SuiviStore(base / "coach", store)
         montre = MontreSync(base / "coach", data_dir / "athletes" / c["id"] / "garmin_connect", store, suivi)
         garmin = GarminClient(c["cle"], base / "fit", nom=c["nom"])
-        athletes.append(Athlete(c["id"], c["nom"], c["utilisateurs"], garmin, store, suivi, montre, TTLCache()))
+        page = PageToken(data_dir / "athletes" / c["id"] / "page_token")
+        athletes.append(Athlete(c["id"], c["nom"], c["utilisateurs"], garmin, store, suivi, montre, TTLCache(), page))
         if not c["cle"]:
             LOG.warning("Athlète %s : clé API Garmin absente (lecture Garmin indisponible pour lui/elle)", c["nom"])
     LOG.info("Athlètes : %s (par défaut : %s)", ", ".join(a.nom for a in athletes), athletes[0].nom)

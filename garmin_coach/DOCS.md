@@ -69,6 +69,18 @@ mobile). Il n'est accessible qu'à travers Home Assistant (Ingress) : aucun port
 
 Les données Garmin sont mises en cache 5 minutes pour la semaine en cours.
 
+## Page « Séance du jour » (v0.6)
+Une page légère pour suivre la séance pendant l'entraînement, sans ouvrir l'appli Home Assistant.
+- Lien personnel de chaque athlète : onglet **Montre** du panneau Coach (« Ouvrir la page », « Copier le lien »).
+  L'adresse publique vient de l'option `url_externe` (sinon de l'adresse du panneau).
+- Sur le téléphone : ouvrir le lien puis « Ajouter à l'écran d'accueil ». La page s'ouvre alors comme une appli,
+  hors ligne si besoin (dernières séances chargées), et garde l'écran allumé.
+- Cocher une série lance le repos qui suit ; à la fin, bips et vibration, puis l'étape est validée.
+- Le lien ne donne accès qu'à la lecture des séances de l'athlète. « Changer le lien » l'invalide aussitôt.
+- Réseau : l'URL est de la forme `/<jeton>/mcp/seance/`, déjà routée vers l'add-on par la règle NGINX
+  `^/[A-Za-z0-9_-]{32,}/mcp` ; l'add-on reconnaît le jeton de la page avant de vérifier celui du serveur MCP.
+- Jeton stocké dans `/data/athletes/<id>/page_token`.
+
 ## Données stockées
 
 Un dossier par athlète, `share/garmin-coach/athletes/<id>/` (visible via Samba) :

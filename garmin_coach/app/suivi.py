@@ -173,6 +173,26 @@ class SuiviStore:
         out.sort(key=lambda s: (s["date"], s["fiche"].get("cree_le") or ""))
         return out
 
+    def statuts(self, week: str, today: date | None = None) -> list[dict[str, Any]]:
+        """Séances de la semaine avec leur statut, sans appel à Garmin (pour la page « Séance du jour ») :
+        réalisée si une activité lui est déjà associée ou si elle a été cochée sans montre."""
+        today = today or date.today()
+        with self.lock:
+            faites = {i.get("seance_id") for i in self._state["activites"].values() if i.get("seance_id")}
+            out = []
+            for s in self.seances(week):
+                si = self._state["seances"].get(s["id"], {})
+                if s["id"] in faites or si.get("fait_manuel"):
+                    statut = "realisee"
+                elif date.fromisoformat(s["date"]) < today:
+                    statut = "manquee"
+                elif s["date"] == today.isoformat():
+                    statut = "aujourdhui"
+                else:
+                    statut = "prevue"
+                out.append({**s, "statut": statut, "date_initiale": si.get("date_initiale")})
+            return out
+
     def _sinfo(self, sid: str) -> dict[str, Any]:
         return self._state["seances"].setdefault(sid, {})
 

@@ -16,6 +16,7 @@ import uvicorn
 from mcp.server.transport_security import TransportSecuritySettings
 
 from .athletes import construire
+from .page import PageRouter
 from .panel import build_panel, sync_loop
 from .server import build_server
 
@@ -114,9 +115,9 @@ def main() -> None:
     LOG.info("Panneau Coach prêt (Ingress, port %s). Données : %s/athletes/<athlète>", PANEL_PORT, SHARE_ROOT)
 
     servers = [
-        uvicorn.Server(uvicorn.Config(Guard(app, token), host="0.0.0.0", port=PORT, access_log=False,
+        uvicorn.Server(uvicorn.Config(PageRouter(Guard(app, token), equipe), host="0.0.0.0", port=PORT, access_log=False,
                                       log_level=level.lower(), proxy_headers=False, **ssl_kwargs)),
-        uvicorn.Server(uvicorn.Config(build_panel(equipe), host="0.0.0.0", port=PANEL_PORT,
+        uvicorn.Server(uvicorn.Config(build_panel(equipe, url_externe=str(options.get("url_externe") or "")), host="0.0.0.0", port=PANEL_PORT,
                                       access_log=False, log_level=level.lower(), proxy_headers=False)),
     ]
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.0
+- Page « Séance du jour » hors de l'appli Home Assistant : `https://<domaine>/<jeton de la page>/mcp/seance/`,
+  un lien personnel par athlète (onglet Montre du panneau : ouvrir, copier, changer le lien). Elle passe par la
+  règle NGINX existante, rien à configurer.
+  - Étapes de la séance à cocher (séries dépliées : 1/4, 2/4…), étape en cours mise en avant, progression.
+  - Minuteur de repos qui démarre quand une série est validée, bips sur les 3 dernières secondes, vibration,
+    ±15 s ; il se cale sur l'heure de fin, donc reste juste après une mise en veille.
+  - Écran gardé allumé (bouton 🔆), installation sur l'écran d'accueil, fonctionne hors ligne avec le dernier
+    chargement. Fiche complète du coach dépliable. Semaine en cours et suivante.
+  - Lecture seule ; le jeton est distinct de celui du serveur MCP, n'est jamais envoyé en Referer ni indexé.
+- Nouvelle option `url_externe` (adresse publique utilisée pour construire le lien).
+- `publish_fiche` : mise à jour partielle d'une fiche existante (titre, contenu, résumé, date facultatifs avec
+  `id`), par exemple pour ne changer que les notes des étapes envoyées sur la montre.
+
 ## 0.5.5
 - Natation : champ « Distance réelle nagée » dans le ressenti, pré-rempli avec la distance prévue de la
   séance (sinon celle de la montre). Il remonte au coach (get_suivi_semaine, list_evenements) et prime sur

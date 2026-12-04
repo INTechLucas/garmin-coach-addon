@@ -113,7 +113,7 @@ def week_activities(garmin: GarminClient, cache: "TTLCache", week: str) -> tuple
     return raw, out
 
 
-def build_panel(equipe: Any) -> Starlette:
+def build_panel(equipe: Any, url_externe: str = "") -> Starlette:
     """equipe : athletes.Equipe. L'athlète affiché est celui de l'en-tête X-Athlete (choix fait dans le panneau),
     sinon celui associé à l'utilisateur Home Assistant connecté (en-têtes Ingress), sinon le premier."""
 
@@ -362,6 +362,18 @@ def build_panel(equipe: Any) -> Starlette:
             return _err(exc)
         return JSONResponse({"ok": True})
 
+    def api_page(request: Request):
+        """Lien de la page « Séance du jour » de l'athlète affiché (panneau protégé par la connexion HA)."""
+        A = athlete_de(request)
+        return JSONResponse({"athlete": A.id, "nom": A.nom, "chemin": A.page.chemin,
+                             "url_externe": url_externe.rstrip("/")})
+
+    async def api_page_renouveler(request: Request):
+        A = athlete_de(request)
+        A.page.renouveler()
+        LOG.info("Lien de la page séance renouvelé (%s)", A.id)
+        return JSONResponse({"athlete": A.id, "chemin": A.page.chemin, "url_externe": url_externe.rstrip("/")})
+
     app = Starlette(routes=[
         Route("/", index),
         Route("/api/athletes", api_athletes),
@@ -378,6 +390,8 @@ def build_panel(equipe: Any) -> Starlette:
         Route("/api/montre/synchroniser", api_montre_sync, methods=["POST"]),
         Route("/api/ressenti", api_ressenti, methods=["POST"]),
         Route("/api/associer", api_associer, methods=["POST"]),
+        Route("/api/page", api_page),
+        Route("/api/page/renouveler", api_page_renouveler, methods=["POST"]),
     ])
     return IngressOnly(app)
 
