@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.3
+- Natation : les éducatifs, les jambes et la planche (mode exercice) sont envoyés avec une fin « distance ».
+  En mode exercice, la montre ne compte pas les longueurs et n'arrête pas l'étape d'elle-même : on appuie
+  sur LAP quand c'est fini et elle enregistre la distance prévue. Avec une fin LAP, ces étapes étaient
+  enregistrées à 0 m sans que la montre demande la distance (retour de Lucas).
+- Natation : une nage en type « recup » est envoyée comme une nage normale, sinon Garmin la compte comme du
+  repos et sa distance est perdue.
+
 ## 0.6.2
 - Page « Séance du jour » plus compacte (retour de Lucas) : une ligne par exercice ou par bloc répété
   (« 4 × Tractions lestées × 5 »), les supersets regroupés en un bloc « 3 × tours de : … », gauche et droite

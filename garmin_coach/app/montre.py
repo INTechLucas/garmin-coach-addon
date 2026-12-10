@@ -9,7 +9,9 @@ seuls les jetons sont conservés (dans /data, privé à l'add-on), jamais le mot
     course   : l'échauffement se termine par un appui sur LAP, le reste s'enchaîne automatiquement ;
     natation : jamais de fin à la distance (la montre compte mal) : chaque nage et chaque repos se
                terminent par LAP, la distance prévue est affichée en tête de l'étape ; jambes et
-               éducatifs en mode exercice (la montre demande la distance à la fin) ;
+               éducatifs en mode exercice avec fin « distance » : la montre ne coupe pas l'étape
+               (LAP quand c'est fini) mais enregistre la distance prévue ; une nage « recup » est
+               envoyée comme une nage normale (Garmin compterait sinon du repos) ;
     renfo    : exercice -> LAP quand la série est faite, repos chronométrés ;
     crossfit : blocs chronométrés (AMRAP, EMOM, Tabata…), « for time » sur LAP.
 - `MontreSync` tient le calendrier Garmin aligné sur les fiches séance : création, mise à jour,
@@ -115,6 +117,12 @@ class _Builder:
         i, k = COND[key]
         return {"conditionTypeId": i, "conditionTypeKey": k, "displayOrder": i, "displayable": True}
 
+    @staticmethod
+    def _is_drill(e: dict[str, Any]) -> bool:
+        """Étape en mode exercice : éducatif, jambes, ou planche (longueurs non détectées)."""
+        return (STROKES.get(str(e.get("nage", "libre")).lower()) == "drill"
+                or str(e.get("materiel") or "").lower() == "planche")
+
     def step(self, e: dict[str, Any], mult: int) -> dict[str, Any]:
         t = e.get("type")
         if t == "repeter":
@@ -143,13 +151,27 @@ class _Builder:
                 note = f"Repos ≈ {_fmt(secs)}, LAP pour repartir" + (f" · {note}" if note else "")
         elif self.sport == "natation":
             # Consigne de l'athlète : jamais de fin automatique à la distance, LAP au mur.
-            fin = "lap"
             prevue = e.get("distance_prevue_m") or dist
             if prevue and not _DIST_NOTE_M.match(note):
                 note = f"{int(prevue)} m - {note}" if note else f"{int(prevue)} m"
-            if prevue and not secs:
-                self.duree += (float(prevue) / 0.9) * mult
-            dist = None
+            if t == "recup":
+                # Garmin compte une étape « récupération » comme du repos : une nage souple est
+                # envoyée comme une nage normale pour que sa distance soit comptée.
+                sid, skey = STEP["effort"]
+                s["stepType"] = {"stepTypeId": sid, "stepTypeKey": skey, "displayOrder": sid}
+            if prevue and self._is_drill(e):
+                # Mode exercice : la montre ne compte pas les longueurs et ne coupe pas l'étape
+                # (LAP quand c'est fini) ; une fin « distance » est la seule façon qu'elle enregistre
+                # la distance de l'éducatif. Une fin LAP l'enregistre à 0 m, sans rien demander.
+                fin = "distance"
+                dist = float(prevue)
+                if "LAP" not in note:
+                    note = f"{note} · LAP quand c'est fini"
+            else:
+                fin = "lap"
+                if prevue and not secs:
+                    self.duree += (float(prevue) / 0.9) * mult
+                dist = None
         elif self.sport == "renfo" and t == "effort" and e.get("reps"):
             fin = "reps"
         if fin == "lap":
@@ -185,8 +207,8 @@ class _Builder:
         # --- natation : nage et matériel
         if self.sport == "natation" and t not in ("repos",):
             nage = STROKES.get(str(e.get("nage", "libre")).lower(), "free")
-            if t != "repos" and str(e.get("materiel") or "").lower() == "planche":
-                nage = "drill"  # jambes à la planche : mode exercice (longueurs non détectées)
+            if self._is_drill(e):
+                nage = "drill"  # éducatifs, jambes, planche : mode exercice (longueurs non détectées)
             s["strokeType"] = {"strokeTypeId": self._id("stroke", nage, STROKE_IDS), "strokeTypeKey": nage}
             mat = e.get("materiel")
             if mat:

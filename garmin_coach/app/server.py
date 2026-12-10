@@ -242,8 +242,9 @@ def build_server(equipe: Equipe) -> MCPServer:
         (donner sa durée prévue, l'athlète lance les blocs quand il est à un endroit sûr) puis tout est
         automatique ; natation → jamais de fin à la distance : chaque nage se termine par LAP au mur, avec la
         distance prévue en tête de l'étape (distance_prevue_m, ou distance_m qui est convertie) ; jambes et
-        éducatifs en nage=educatif (mode exercice : la montre demande la distance à la fin ; la planche passe
-        aussi en mode exercice) ; repos terminés par LAP (donner la durée indicative). Le panneau affiche la
+        éducatifs en nage=educatif (mode exercice, la planche aussi : la montre ne compte pas les longueurs,
+        l'athlète fait LAP à la fin et la distance prévue est enregistrée ; toujours donner distance_prevue_m) ;
+        une nage souple en type recup est envoyée comme une nage normale pour que sa distance compte ; repos terminés par LAP (donner la durée indicative). Le panneau affiche la
         distance prévue de la séance et l'athlète saisit la distance réelle dans son ressenti ;
         renfo → séries en reps (LAP quand c'est fait) et repos chronométrés ; crossfit → blocs chronométrés
         (AMRAP = un effort en durée, EMOM = repeter de 60 s, for time = fin lap).
