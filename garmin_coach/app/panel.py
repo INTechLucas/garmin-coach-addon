@@ -352,6 +352,7 @@ def build_panel(equipe: Any, url_externe: str = "") -> Starlette:
             res = A.suivi.associer(str(b.get("activity_id") or ""), b.get("seance_id") or None)
         except ValueError as exc:
             return _err(exc)
+        A.montre.kick()  # une séance libérée doit revenir sur la montre
         return JSONResponse(res)
 
     async def api_fait(request: Request):

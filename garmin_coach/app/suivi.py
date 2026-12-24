@@ -2,7 +2,8 @@
 déplacements, alertes d'enchaînement et file d'événements « à traiter » par le coach.
 
 Tout l'état vit dans <dossier coach>/suivi.json (écriture atomique, verrou global) :
-- seances   : {id_fiche: {date_initiale, deplacements[], fait_manuel, manquee_signalee}}
+- seances   : {id_fiche: {date_initiale, deplacements[], fait_manuel, manquee_signalee, ecartees[]}}
+              ecartees : activités déjà connues quand l'athlète a classé « hors plan » celle qui était associée
 - activites : {activity_id: {seance_id, mode (auto|manuel|hors_plan), ressenti, resume}}
 - evenements: [{id, cle, type, date, seance_id, activity_id, texte, details, cree_le, traite}]
 - depuis    : horodatage de la première synchro (pas d'événement pour les activités plus anciennes)
@@ -235,6 +236,8 @@ class SuiviStore:
                         continue  # un autre jour : seulement si c'est le même type de séance
                     if ecart > 2:
                         continue  # séance faite en avance : au plus 2 jours avant la date prévue
+                    if ecart != 0 and aid in self._state["seances"].get(sid, {}).get("ecartees", ()):
+                        continue  # détachée par l'athlète : pas de remplaçante parmi les activités d'un autre jour
                     score = abs(ecart) * 10 + (0 if meme_nature else 3)
                     pairs.append((score, a["date_locale"], aid, sid))
             pairs.sort()
@@ -444,7 +447,11 @@ class SuiviStore:
                         i["seance_id"], i["mode"] = None, "auto"
                 info["mode"], info["seance_id"] = "manuel", seance_id
             else:
+                ancienne = info.get("seance_id")
                 info["mode"], info["seance_id"] = "hors_plan", None
+                if ancienne:
+                    self._sinfo(ancienne)["ecartees"] = list(self._state["activites"])
+                    self._drop_pending(f"realisee:{activity_id}:")
             nom = (info.get("resume") or {}).get("nom") or "activité"
             if source == "panneau":
                 cible = self.fiches.get("seance", seance_id)["titre"] if seance_id and seance_id != "auto" else "hors plan"

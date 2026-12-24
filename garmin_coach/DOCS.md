@@ -113,6 +113,7 @@ Dans l'onglet **Semaine**, les séances prévues par le coach sont rangées jour
 
 - **Faite** : l'add-on vérifie Garmin toutes les 30 minutes et associe chaque activité à la séance prévue
   du même sport, le même jour, ou un autre jour de la semaine s'il s'agit du même type de séance.
+- **Hors plan** : sur une séance reconnue à tort, détache l'activité ; la séance redevient à faire.
 - **Mon ressenti** : effort perçu, douleurs et note, transmis au coach.
 - **Déplacer** : choisir un autre jour de la semaine ; le panneau signale les enchaînements à éviter.
 - **Faite sans montre** : pour une séance non enregistrée sur la montre.

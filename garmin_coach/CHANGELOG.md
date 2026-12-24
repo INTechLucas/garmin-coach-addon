@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.4
+- Panneau : bouton « Hors plan » sur les séances reconnues, pour détacher soi-même une activité associée à tort.
+  La séance redevient à faire (et revient sur la montre) ; « C'était une séance du plan » permet d'annuler.
+- Après ce détachement, une autre activité déjà enregistrée un autre jour n'est plus associée d'office à la
+  séance libérée (cas de Lucas : l'aller détaché, le retour prenait aussitôt sa place).
+
 ## 0.6.3
 - Natation : les éducatifs, les jambes et la planche (mode exercice) sont envoyés avec une fin « distance ».
   En mode exercice, la montre ne compte pas les longueurs et n'arrête pas l'étape d'elle-même : on appuie

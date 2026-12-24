@@ -318,6 +318,7 @@ function seanceCard(s) {
   const binome = s.commune ? `<span class="binome">👥 ${s.commune.length ? "avec " + esc(s.commune.join(", ")) : "en binôme"}</span>` : "";
   const acts = [];
   if (s.statut === "realisee") acts.push(`<button type="button" data-act="ressenti" data-sid="${esc(s.id)}" data-aid="${esc(s.activite ? s.activite.activity_id : "")}">${s.ressenti ? "Modifier le ressenti" : "Mon ressenti"}</button>`);
+  if (s.activite) acts.push(`<button type="button" data-act="horsplan" data-sid="${esc(s.id)}" data-aid="${esc(s.activite.activity_id)}">Hors plan</button>`);
   if (s.statut === "prevue" && W.courante) acts.push(`<button type="button" data-act="maintenant" data-sid="${esc(s.id)}">Je la fais maintenant</button>`);
   if (s.statut !== "realisee") acts.push(`<button type="button" data-act="deplacer" data-sid="${esc(s.id)}">Déplacer</button>`);
   if (s.statut !== "realisee" && s.statut !== "prevue") acts.push(`<button type="button" data-act="fait" data-sid="${esc(s.id)}">Faite sans montre</button>`);
@@ -468,12 +469,25 @@ function dlgAssocier(aid) {
   toggleGroup(dlgBody, ".seance", false);
 }
 
+function dlgHorsPlan(sid, aid) {
+  const s = W.planning.seances.find(x => x.id === sid), a = s.activite;
+  const quoi = [a.nom || "Activité", a.date_locale ? jourLong(a.date_locale.slice(0, 10)) : "", km(a.distance_km), a.duree].filter(Boolean).join(" · ");
+  openDlg(`<h3>Classer hors plan ?</h3><div class="bilan">${esc(quoi)}</div>
+    <p class="hint">Cette activité ne comptera plus comme « ${esc(s.fiche ? s.fiche.titre : sid)} », qui redevient ${s.date < today ? "non faite" : "à faire"}. Pour revenir en arrière : « C'était une séance du plan » sur l'activité.</p>
+    <div class="foot"><button class="btn" value="annuler">Annuler</button><button class="btn primary" value="ok">Hors plan</button></div>`,
+    async () => {
+      await post("api/associer", { activity_id: aid, seance_id: null });
+      toast("Activité classée hors plan");
+    });
+}
+
 view.addEventListener("click", async ev => {
   const b = ev.target.closest("button[data-act]"); if (!b) return;
   const { act, sid, aid } = b.dataset;
   if (act === "ressenti") dlgRessenti(sid, aid);
   else if (act === "deplacer") dlgDeplacer(sid);
   else if (act === "associer") dlgAssocier(aid);
+  else if (act === "horsplan") dlgHorsPlan(sid, aid);
   else if (act === "maintenant") {
     try {
       const res = await post(`api/seance/${encodeURIComponent(sid)}/maintenant`, {});
